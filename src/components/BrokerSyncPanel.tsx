@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useAssetBalances, useAssets, useBrokerStatus, useBrokerSync } from "@/api/hooks";
 import { BrokerSyncError } from "@/api/broker";
-import { BROKER_LABEL, brokerErrorMessage, brokerWarningMessage } from "@/lib/brokerSync";
+import { BROKER_LABEL, BROKER_SECRET_NAMES, brokerErrorMessage, brokerWarningMessage } from "@/lib/brokerSync";
 import { balanceMap, isBrokerCash } from "@/lib/assetBalance";
 import { won } from "@/lib/format";
 import type { BrokerId } from "@/types/database";
@@ -58,6 +58,13 @@ export function BrokerSyncPanel() {
           </div>
         )}
       </header>
+      {enabled &&
+        BROKERS.filter((b) => status?.brokers?.[b]?.supported !== false && status?.brokers?.[b]?.configured !== true).map((b) => (
+          <p key={b} className="form-hint">
+            {BROKER_LABEL[b]} 키가 등록되지 않았어요. Supabase 대시보드 → Edge Functions → Secrets에 {BROKER_SECRET_NAMES[b]}를
+            등록해 주세요.
+          </p>
+        ))}
       {enabled && (
         <ul className="broker-sync-status">
           {BROKERS.map((b) => {

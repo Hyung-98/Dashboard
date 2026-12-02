@@ -26,6 +26,8 @@ export interface SyncResult {
 export type SyncErrorCode =
   | "not_configured"
   | "auth_failed"
+  /** 토스: 허용 IP 목록에 없는 곳에서 불렀다 (403) */
+  | "ip_not_allowed"
   | "rate_limited"
   | "upstream_error"
   | "incomplete"
