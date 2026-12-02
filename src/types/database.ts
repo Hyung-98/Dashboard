@@ -16,16 +16,20 @@ export interface Database {
           id: string;
           name: string;
           type: CategoryType;
+          user_id: string;
         };
         Insert: {
           id?: string;
           name: string;
           type: CategoryType;
+          /** 생략하면 DB 기본값 auth.uid() */
+          user_id?: string;
         };
         Update: {
           id?: string;
           name?: string;
           type?: CategoryType;
+          user_id?: string;
         };
       };
       expenses: {
