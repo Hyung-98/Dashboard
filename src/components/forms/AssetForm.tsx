@@ -17,12 +17,14 @@ export interface AssetFormProps {
   initialData?: AssetWithCategory | null;
   /** 계좌·카드 수정 시 지금 계산된 잔액(카드는 갚을 돈). 금액 칸 초기값으로 쓴다. */
   currentBalance?: number;
+  /** 새 자산의 처음 종류 (자산 화면의 탭에 맞춘다) */
+  defaultKind?: AssetKind;
   onSuccess?: () => void;
 }
 
 const KIND_OPTIONS: SelectOption<AssetKind>[] = [
   { value: "manual", label: "직접 입력" },
-  { value: "account", label: "계좌 (잔액 자동 계산)" },
+  { value: "account", label: "입출금 계좌 (잔액 자동 계산)" },
   { value: "card", label: "카드 (갚을 돈 자동 계산)" },
 ];
 
@@ -42,12 +44,17 @@ const CYCLE_END_OPTIONS: SelectOption<string>[] = [{ value: "0", label: "말일"
 const AMOUNT_LABEL: Record<AssetKind, string> = {
   manual: "금액",
   account: "현재 잔액",
+  savings: "현재 잔액",
   card: "현재 갚을 돈",
 };
 
-export function AssetForm({ initialData, currentBalance, onSuccess }: AssetFormProps) {
+export function AssetForm({ initialData, currentBalance, defaultKind, onSuccess }: AssetFormProps) {
   const isEdit = Boolean(initialData?.id);
-  const initialKind = initialData ? assetKindOf(initialData) : "manual";
+  const initialKind: AssetKind = initialData
+    ? assetKindOf(initialData)
+    : defaultKind && KIND_OPTIONS.some((o) => o.value === defaultKind)
+      ? defaultKind
+      : "manual";
   const initialAmount =
     initialKind !== "manual" && currentBalance != null ? currentBalance : initialData?.amount;
   const initialAmountText = initialAmount != null ? String(initialAmount) : "";

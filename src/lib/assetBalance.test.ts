@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assetCompositionByCategory, assetTotals, balanceMap, signedAssetValue } from "./assetBalance";
+import { assetCompositionByCategory, assetTabOf, assetTotals, balanceMap, moneySummary, signedAssetValue } from "./assetBalance";
 import type { AssetBalance } from "@/types/domain";
 
 const bal = (asset_id: string, kind: AssetBalance["kind"], balance: number): AssetBalance => ({
@@ -46,5 +46,44 @@ describe("assetBalance", () => {
       { name: "현금", value: 300 },
       { name: "기타", value: 200 },
     ]);
+  });
+});
+
+describe("moneySummary", () => {
+  const assets = [
+    { id: "m", kind: "manual" as const, amount: 5000 },
+    { id: "a", kind: "account" as const, amount: 0 },
+    { id: "s", kind: "savings" as const, amount: 0 },
+    { id: "c", kind: "card" as const, amount: 0 },
+  ];
+  const balances = balanceMap([
+    bal("a", "account", 3000),
+    bal("s", "savings", 10000),
+    bal("c", "card", 700),
+  ]);
+
+  it("쓸 수 있는 돈·모은 돈·순자산", () => {
+    expect(moneySummary(assets, balances, 2000)).toEqual({
+      net: 2300 + 10000 + 5000 + 2000,
+      spendable: 2300,
+      saved: 10000,
+      other: 5000,
+      stock: 2000,
+      cardDebt: 700,
+      hasSpendingAccount: true,
+      hasSavingsAccount: true,
+    });
+  });
+
+  it("직접 입력만 있으면 순자산 = 직접 입력 + 주식", () => {
+    const s = moneySummary([{ id: "m", amount: 5000 }], new Map(), 1000);
+    expect(s.net).toBe(6000);
+    expect(s.hasSpendingAccount).toBe(false);
+    expect(s.hasSavingsAccount).toBe(false);
+  });
+
+  it("탭: 입출금·카드 / 저축 / 기타", () => {
+    expect(assets.map(assetTabOf)).toEqual(["other", "spending", "savings", "spending"]);
+    expect(assetTabOf({})).toBe("other");
   });
 });

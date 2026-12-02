@@ -34,6 +34,6 @@ export type Transfer = Tables<"transfers">;
 export type AssetBalance = Database["public"]["Views"]["asset_balances"]["Row"];
 
 export interface TransferWithAssets extends Transfer {
-  from_asset: { id: string; name: string } | null;
-  to_asset: { id: string; name: string } | null;
+  from_asset: { id: string; name: string; kind: Asset["kind"] } | null;
+  to_asset: { id: string; name: string; kind: Asset["kind"] } | null;
 }

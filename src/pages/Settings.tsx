@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { Categories } from "@/pages/Categories";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AccountSection } from "@/components/AccountSection";
 import { DataExportSection } from "@/components/DataExportSection";
@@ -12,6 +14,12 @@ import {
 
 export function Settings() {
   const { theme, setTheme } = useTheme();
+  const location = useLocation();
+  // 예전 카테고리 주소(#/categories)로 들어오면 카테고리 섹션으로 스크롤한다
+  const scrollTo = (location.state as { scrollTo?: string } | null)?.scrollTo;
+  useEffect(() => {
+    if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView?.({ block: "start" });
+  }, [scrollTo]);
   const [budgetAlertEnabled, setBudgetAlertEnabledState] = useState(getBudgetAlertEnabled);
   const [defaultChartPeriod, setDefaultChartPeriodState] = useState<ChartPeriod>(getDefaultChartPeriod);
 
@@ -91,6 +99,10 @@ export function Settings() {
             <option value="yearly">연별</option>
           </select>
         </div>
+      </section>
+
+      <section className="settings-section" id="categories">
+        <Categories embedded />
       </section>
 
       <DataExportSection />

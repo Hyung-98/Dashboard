@@ -40,7 +40,12 @@ function getSortValue(sortKey: string, row: StockHolding, v: HoldingValuation, t
   }
 }
 
-export function Stocks() {
+export interface StocksProps {
+  /** 자산 화면의 투자 탭 안에 들어갈 때: 페이지 제목(h1) 대신 소제목을 쓴다 */
+  embedded?: boolean;
+}
+
+export function Stocks({ embedded = false }: StocksProps = {}) {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingHolding, setEditingHolding] = useState<StockHolding | null>(null);
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -233,8 +238,8 @@ export function Stocks() {
 
   return (
     <div className="stocks-page">
-      <header className="page-header">
-        <h1>주식</h1>
+      <header className={embedded ? "section-head" : "page-header"}>
+        {embedded ? <h2>보유 주식</h2> : <h1>주식</h1>}
         <button type="button" className="btn-primary" onClick={() => setAddModalOpen(true)}>
           종목 추가
         </button>

@@ -292,13 +292,32 @@ a:hover {
   opacity: 1;
 }
 
+.app-nav-list li.nav-group {
+  margin-bottom: 0.75rem;
+}
+
+.app-nav-list li.nav-group > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.app-nav-list .nav-group-title {
+  display: block;
+  padding: 0 0.75rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+  letter-spacing: 0.02em;
+}
+
 .app-nav-list li.nav-divider {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--color-border);
 }
 
-.app-nav-list li.nav-divider button {
+.app-nav-list li.nav-logout button {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -316,7 +335,7 @@ a:hover {
   transition: background 0.15s, color 0.15s;
 }
 
-.app-nav-list li.nav-divider button:hover {
+.app-nav-list li.nav-logout button:hover {
   background: var(--color-row-hover);
   color: var(--color-text);
 }
@@ -914,7 +933,7 @@ a:focus-visible,
 .modal-close:focus-visible,
 .app-header-actions .theme-toggle:focus-visible,
 .app-nav-list a:focus-visible,
-.app-nav-list li.nav-divider button:focus-visible,
+.app-nav-list li.nav-logout button:focus-visible,
 .checkbox-label input[type="checkbox"]:focus-visible,
 .login-card .btn-outline-block:focus-visible,
 .login-card .btn-secondary-block:focus-visible,
@@ -2208,4 +2227,46 @@ select.input-text {
   margin: 0 0 1.25rem;
   color: var(--color-text-secondary);
   word-break: keep-all;
+}
+
+/* ========== 저축에서 꺼냄 등 주의 표시 (색과 글자를 함께 쓴다) ========== */
+.tag-warning {
+  color: var(--color-warning);
+  font-weight: var(--font-semibold);
+}
+
+/* ========== 페이지 안 탭 ========== */
+.page-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-tabs button {
+  padding: 0.5rem 0.875rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-14);
+  cursor: pointer;
+}
+
+.page-tabs button:hover {
+  color: var(--color-text);
+}
+
+.page-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--color-text);
+  color: var(--color-text);
+  font-weight: var(--font-semibold);
+}
+
+.page-tabs button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }

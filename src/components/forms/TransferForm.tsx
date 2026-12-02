@@ -20,8 +20,13 @@ export function TransferForm({ assets, onSuccess }: TransferFormProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
   const createTransfer = useCreateTransfer();
 
-  const label = (a: Pick<Asset, "name" | "kind">) => (a.kind === "card" ? `${a.name} (카드)` : a.name);
-  const fromOptions: SelectOption[] = assets.filter((a) => a.kind === "account").map((a) => ({ value: a.id, label: label(a) }));
+  const label = (a: Pick<Asset, "name" | "kind">) =>
+    a.kind === "card" ? `${a.name} (카드)` : a.kind === "savings" ? `${a.name} (저축)` : a.name;
+  // 보내는 쪽은 입출금·저축 계좌. 저축에서 빼는 것도 허용하되 알린다.
+  const fromOptions: SelectOption[] = assets
+    .filter((a) => a.kind === "account" || a.kind === "savings")
+    .map((a) => ({ value: a.id, label: label(a) }));
+  const fromIsSavings = assets.find((a) => a.id === fromId)?.kind === "savings";
   const toOptions: SelectOption[] = assets.filter((a) => a.id !== fromId).map((a) => ({ value: a.id, label: label(a) }));
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -71,6 +76,11 @@ export function TransferForm({ assets, onSuccess }: TransferFormProps) {
       <div className="form-field">
         <span className="form-label">보내는 계좌 *</span>
         <Select options={fromOptions} value={fromId} onChange={setFromId} placeholder="계좌 선택" />
+        {fromIsSavings && (
+          <p className="form-hint tag-warning" role="status">
+            저축 계좌에서 꺼내요. 모은 돈과 연결된 저축 목표의 진행률이 그만큼 줄어들어요.
+          </p>
+        )}
       </div>
       <div className="form-field">
         <span className="form-label">받는 곳 *</span>

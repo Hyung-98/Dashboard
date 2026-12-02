@@ -1,37 +1,76 @@
 import { useMemo, useState } from "react";
-import { useAssetBalances, useAssets, useDeleteAsset, useDeleteTransfer, useTransfers } from "@/api/hooks";
+import { useSearchParams } from "react-router-dom";
+import { useAssetBalances, useAssets, useDeleteAsset, useStockHoldings, useStockPrices } from "@/api/hooks";
 import { Table, TableSkeleton, Modal } from "@/components/ui";
-import { AssetForm, ReconcileForm, TransferForm } from "@/components/forms";
+import { AssetForm, ReconcileForm } from "@/components/forms";
 import type { Column } from "@/components/ui";
-import type { AssetWithCategory, TransferWithAssets } from "@/types/domain";
+import type { AssetWithCategory } from "@/types/domain";
+import type { AssetKind } from "@/types/database";
 import { won } from "@/lib/format";
-import { assetKindOf, assetTotals, balanceMap, isTrackedAsset, signedAssetValue } from "@/lib/assetBalance";
+import {
+  assetKindOf,
+  assetTabOf,
+  balanceMap,
+  isTrackedAsset,
+  moneySummary,
+  signedAssetValue,
+  type AssetTab,
+} from "@/lib/assetBalance";
 import { monthDayLabel } from "@/lib/cardCycle";
+import { totalMarketValueKRW } from "@/lib/stockValuation";
+import { Stocks } from "@/pages/Stocks";
 
 /** 음수는 −1,000원처럼 */
 function ledgerWon(value: number): string {
   return value < 0 ? `−${won(-value)}` : won(value);
 }
 
-const KIND_LABEL = { manual: "", account: "계좌", card: "카드" } as const;
+const KIND_LABEL: Record<AssetKind, string> = { manual: "", account: "입출금", savings: "저축", card: "카드" };
+
+const TABS: { id: AssetTab; label: string; empty: string }[] = [
+  {
+    id: "spending",
+    label: "입출금·카드",
+    empty: "아직 입출금 계좌나 카드가 없어요. 월급통장, 신용카드를 추가하면 잔액과 카드값을 자동으로 계산해요.",
+  },
+  {
+    id: "savings",
+    label: "저축",
+    empty: "아직 저축 계좌가 없어요. 예금·적금을 추가하면 저축 목표에 연결할 수 있어요.",
+  },
+  { id: "invest", label: "투자", empty: "" },
+  { id: "other", label: "기타", empty: "아직 자산이 없어요. 보증금·현금처럼 금액을 직접 적어 두는 자산을 추가해 보세요." },
+];
+
+function isTab(value: string | null): value is AssetTab {
+  return TABS.some((t) => t.id === value);
+}
 
 export function Assets() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<AssetWithCategory | null>(null);
   const [reconcilingAsset, setReconcilingAsset] = useState<AssetWithCategory | null>(null);
-  const [transferOpen, setTransferOpen] = useState(false);
   const { data: assets = [], isLoading, isError, error } = useAssets();
   const { data: balanceRows = [] } = useAssetBalances();
+  const { data: holdings = [] } = useStockHoldings();
+  const { data: quotes = {}, isLoading: pricesLoading } = useStockPrices(holdings);
   const deleteAsset = useDeleteAsset();
 
   const balances = useMemo(() => balanceMap(balanceRows), [balanceRows]);
-  const trackedAssets = useMemo(() => assets.filter(isTrackedAsset), [assets]);
-  const hasAccount = trackedAssets.some((a) => assetKindOf(a) === "account");
-  const assetNames = useMemo(() => new Map(assets.map((a) => [a.id, a.name])), [assets]);
   const accountIds = useMemo(
     () => new Set(assets.filter((a) => assetKindOf(a) === "account").map((a) => a.id)),
     [assets]
   );
+  const stockValue = useMemo(() => totalMarketValueKRW(holdings, quotes), [holdings, quotes]);
+  const summary = useMemo(() => moneySummary(assets, balances, stockValue), [assets, balances, stockValue]);
+  const stockPending = holdings.length > 0 && pricesLoading;
+
+  // 계좌·카드가 없는 사용자는 기존 화면과 같은 '기타' 탭이 먼저 열린다
+  const paramTab = searchParams.get("tab");
+  const tab: AssetTab = isTab(paramTab) ? paramTab : assets.some(isTrackedAsset) ? "spending" : "other";
+  const selectTab = (id: AssetTab) => setSearchParams({ tab: id }, { replace: true });
+  const tabAssets = useMemo(() => assets.filter((a) => tab !== "invest" && assetTabOf(a) === tab), [assets, tab]);
 
   /** 계좌·카드의 계산된 잔액(카드는 갚을 돈, 양수) */
   const rawBalance = (row: AssetWithCategory) => balances.get(row.id)?.balance ?? Number(row.amount);
@@ -41,8 +80,8 @@ export function Assets() {
     if (kind === "manual") return null;
     const b = balances.get(row.id);
     const base = `${monthDayLabel(row.updated_at)} 맞춤 · 거래 ${b?.pending_count ?? 0}건 반영`;
-    if (kind === "account") return base;
-    // 결제 계좌가 없거나 더 이상 계좌가 아니면 자동 결제가 되지 않는다
+    if (kind !== "card") return base;
+    // 결제 계좌가 없거나 더 이상 입출금 계좌가 아니면 자동 결제가 되지 않는다
     if (!row.pay_account_id || !accountIds.has(row.pay_account_id)) return `${base} · 결제 계좌를 정해 주세요`;
     if (b?.next_billing_date && (b.next_billing_amount ?? 0) > 0) {
       return `${monthDayLabel(b.next_billing_date)} 결제 예정 · ${won(b.next_billing_amount ?? 0)}`;
@@ -119,19 +158,6 @@ export function Assets() {
     },
   ];
 
-  const summary = useMemo(() => {
-    const { net, cardDebt } = assetTotals(assets, balances);
-    const byCat = new Map<string, number>();
-    for (const a of assets) {
-      if (assetKindOf(a) === "card") continue;
-      const name = a.categories?.name ?? "기타";
-      byCat.set(name, (byCat.get(name) ?? 0) + signedAssetValue(a, balances));
-    }
-    const positiveTotal = [...byCat.values()].filter((v) => v > 0).reduce((s, v) => s + v, 0);
-    const top = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0];
-    return { total: net, cardDebt, top, positiveTotal, count: assets.length };
-  }, [assets, balances]);
-
   if (isError) {
     return (
       <div className="error-alert" role="alert">
@@ -140,42 +166,76 @@ export function Assets() {
     );
   }
 
+  const currentTab = TABS.find((t) => t.id === tab) ?? TABS[0]!;
+  const hasAny = assets.length > 0 || holdings.length > 0;
+
   return (
     <div>
       <header className="page-header">
-        <h1>자산 현황</h1>
-        <div className="page-header-actions">
-          {hasAccount && (
-            <button type="button" className="btn-secondary" onClick={() => setTransferOpen(true)}>
-              이체
-            </button>
-          )}
+        <h1>자산</h1>
+        {tab !== "invest" && (
           <button type="button" className="btn-primary" onClick={() => setAddModalOpen(true)}>
             자산 추가
           </button>
-        </div>
+        )}
       </header>
-      {!isLoading && summary.count > 0 && (
-        <p className="page-summary">
-          {summary.cardDebt > 0 ? (
-            <>
-              갚을 카드값 <strong>{won(summary.cardDebt)}</strong>을 빼면 자산은 모두{" "}
-              <strong>{ledgerWon(summary.total)}</strong>이에요.
-            </>
+      {!isLoading && hasAny && (
+        <p className="page-summary" aria-live="polite">
+          {stockPending ? (
+            <>순자산은 주식 시세를 불러온 뒤 보여 드려요.</>
           ) : (
             <>
-              자산은 모두 <strong>{ledgerWon(summary.total)}</strong>이에요.
+              순자산은 <strong>{ledgerWon(summary.net)}</strong>이에요.
             </>
           )}
-          {summary.top && summary.top[1] > 0 && summary.positiveTotal > 0 && (
+          {summary.hasSpendingAccount && (
             <>
               {" "}
-              가장 큰 비중은 {summary.top[0]}(<strong>{Math.round((summary.top[1] / summary.positiveTotal) * 100)}%</strong>)이에요.
+              쓸 수 있는 돈 <strong>{ledgerWon(summary.spendable)}</strong>
+              {summary.cardDebt > 0 && <> (갚을 카드값 {won(summary.cardDebt)} 뺌)</>}
+              {summary.hasSavingsAccount ? "," : "이에요."}
             </>
           )}
-          <span className="page-summary-note">주식 평가금액은 주식 화면에서 따로 보여 드려요.</span>
+          {summary.hasSavingsAccount && (
+            <>
+              {" "}
+              모은 돈 <strong>{won(summary.saved)}</strong>이에요.
+            </>
+          )}
+          {summary.stock > 0 && !stockPending && (
+            <span className="page-summary-note">주식 평가금액 {won(summary.stock)}을 포함했어요.</span>
+          )}
         </p>
       )}
+      <div className="page-tabs" role="tablist" aria-label="자산 종류">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`asset-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls="asset-tabpanel"
+            onClick={() => selectTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div id="asset-tabpanel" role="tabpanel" aria-labelledby={`asset-tab-${tab}`}>
+        {tab === "invest" ? (
+          <Stocks embedded />
+        ) : isLoading ? (
+          <TableSkeleton rows={6} cols={5} />
+        ) : (
+          <Table<AssetWithCategory>
+            columns={columns}
+            data={tabAssets}
+            getRowKey={(row) => row.id}
+            emptyMessage={currentTab.empty}
+          />
+        )}
+      </div>
       <Modal
         open={addModalOpen || editingAsset != null}
         onClose={() => {
@@ -185,8 +245,9 @@ export function Assets() {
         title={editingAsset ? "자산 수정" : "자산 추가"}
       >
         <AssetForm
-          key={editingAsset?.id ?? "new"}
+          key={editingAsset?.id ?? `new-${tab}`}
           initialData={editingAsset ?? undefined}
+          defaultKind={tab === "spending" ? "account" : tab === "savings" ? "savings" : "manual"}
           currentBalance={editingAsset && isTrackedAsset(editingAsset) ? rawBalance(editingAsset) : undefined}
           onSuccess={() => {
             setAddModalOpen(false);
@@ -204,93 +265,6 @@ export function Assets() {
           />
         )}
       </Modal>
-      <Modal open={transferOpen} onClose={() => setTransferOpen(false)} title="이체">
-        {transferOpen && <TransferForm assets={trackedAssets} onSuccess={() => setTransferOpen(false)} />}
-      </Modal>
-      {isLoading ? (
-        <TableSkeleton rows={6} cols={5} />
-      ) : (
-        <Table<AssetWithCategory>
-          columns={columns}
-          data={assets}
-          getRowKey={(row) => row.id}
-          emptyMessage="아직 자산이 없어요. 예금·적금·보증금 같은 자산을 추가해 보세요."
-        />
-      )}
-      {hasAccount && <RecentTransfers assetNames={assetNames} />}
     </div>
-  );
-}
-
-function RecentTransfers({ assetNames }: { assetNames: Map<string, string> }) {
-  const { data: transfers = [], isLoading } = useTransfers();
-  const deleteTransfer = useDeleteTransfer();
-  const name = (id: string, embedded: { name: string } | null) => embedded?.name ?? assetNames.get(id) ?? "-";
-
-  const columns: Column<TransferWithAssets>[] = [
-    {
-      key: "occurred_at",
-      header: "날짜",
-      render: (row) => <span className="cell-muted">{row.occurred_at}</span>,
-    },
-    {
-      key: "route",
-      header: "보낸 곳 → 받은 곳",
-      render: (row) => `${name(row.from_asset_id, row.from_asset)} → ${name(row.to_asset_id, row.to_asset)}`,
-    },
-    {
-      key: "amount",
-      header: "금액",
-      align: "right",
-      render: (row) => won(Number(row.amount)),
-    },
-    {
-      key: "memo",
-      header: "메모",
-      render: (row) => (
-        <span>
-          {row.memo || <span className="cell-muted">-</span>}
-          {row.source === "card_auto" && <span className="cell-muted"> · 자동 결제</span>}
-        </span>
-      ),
-    },
-    {
-      key: "actions",
-      header: "작업",
-      render: (row) =>
-        row.source === "manual" ? (
-          <span onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="btn-danger"
-              onClick={() => {
-                if (window.confirm("이 이체를 삭제할까요?")) deleteTransfer.mutate(row.id);
-              }}
-            >
-              삭제
-            </button>
-          </span>
-        ) : (
-          <span className="cell-muted">-</span>
-        ),
-    },
-  ];
-
-  return (
-    <section aria-labelledby="recent-transfers-title">
-      <header className="section-head">
-        <h2 id="recent-transfers-title">최근 이체</h2>
-      </header>
-      {isLoading ? (
-        <TableSkeleton rows={3} cols={5} />
-      ) : (
-        <Table<TransferWithAssets>
-          columns={columns}
-          data={transfers}
-          getRowKey={(row) => row.id}
-          emptyMessage="아직 이체가 없어요. 카드 대금은 결제일에 자동으로 기록돼요."
-        />
-      )}
-    </section>
   );
 }

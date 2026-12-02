@@ -28,7 +28,7 @@ import {
   useStockPrices,
   useSavingsGoals,
 } from "@/api/hooks";
-import { assetCompositionByCategory, assetTotals, balanceMap } from "@/lib/assetBalance";
+import { assetCompositionByCategory, assetKindOf, balanceMap, moneySummary } from "@/lib/assetBalance";
 import { totalMarketValueKRW } from "@/lib/stockValuation";
 import { useTheme } from "@/contexts/ThemeContext";
 import { CardSkeleton, DateRangePicker, Select, type SelectOption } from "@/components/ui";
@@ -68,7 +68,7 @@ function aggregateByPeriod<T extends { occurred_at: string; amount: number }>(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const SUMMARY_IDS = ["expense", "budget", "income", "asset", "stock", "net"] as const;
+const SUMMARY_IDS = ["expense", "budget", "income", "asset", "spendable", "saved", "stock", "net"] as const;
 const CHART_IDS = ["line", "pie", "lineIncome", "pieIncome", "barBudget", "pieAsset"] as const;
 
 const CHART_PERIOD_LABELS: Record<ChartPeriod, string> = {
@@ -86,7 +86,10 @@ const SUMMARY_LABELS: Record<string, string> = {
   expense: "이번 달 지출",
   budget: "예산 합계",
   income: "이번 달 수입",
-  asset: "자산 합계",
+  // id는 저장된 순서·숨김 설정을 지키려고 그대로 둔다
+  asset: "순자산",
+  spendable: "쓸 수 있는 돈",
+  saved: "모은 돈",
   stock: "주식 평가",
   net: "이번 달 남은 돈",
 };
@@ -367,9 +370,19 @@ export function Dashboard() {
   const [chartDateTo, setChartDateTo] = useState<string>(defaultRange.to);
   const [chartPeriod, setChartPeriod] = useState<ChartPeriod>(getDefaultChartPeriod);
 
+  const { data: assets = [], isLoading: assetsLoading } = useAssets();
+  const { data: assetBalanceRows = [] } = useAssetBalances();
+  const assetBalances = useMemo(() => balanceMap(assetBalanceRows), [assetBalanceRows]);
+  // 입출금·저축 계좌가 없으면 '쓸 수 있는 돈'·'모은 돈' 카드를 보여 주지 않는다 (계좌를 안 쓰는 사용자의 화면은 그대로)
+  const autoHiddenSummaryIds = useMemo(() => {
+    const ids: string[] = [];
+    if (!assets.some((a) => assetKindOf(a) === "account")) ids.push("spendable");
+    if (!assets.some((a) => assetKindOf(a) === "savings")) ids.push("saved");
+    return ids;
+  }, [assets]);
   const visibleSummaryOrder = useMemo(
-    () => summaryOrder.filter((id) => !hiddenSummaryIds.includes(id)),
-    [summaryOrder, hiddenSummaryIds]
+    () => summaryOrder.filter((id) => !hiddenSummaryIds.includes(id) && !autoHiddenSummaryIds.includes(id)),
+    [summaryOrder, hiddenSummaryIds, autoHiddenSummaryIds]
   );
   const visibleChartOrder = useMemo(
     () => chartOrder.filter((id) => !hiddenChartIds.includes(id)),
@@ -419,7 +432,7 @@ export function Dashboard() {
         const newIndex = visibleIds.indexOf(overStr.replace("summary-", ""));
         if (oldIndex !== -1 && newIndex !== -1) {
           const reordered = arrayMove(visibleIds, oldIndex, newIndex);
-          const hiddenIds = summaryOrder.filter((id) => hiddenSummaryIds.includes(id));
+          const hiddenIds = summaryOrder.filter((id) => !visibleIds.includes(id));
           setSummaryOrder([...reordered, ...hiddenIds]);
         }
       } else if (activeStr.startsWith("chart-") && overStr.startsWith("chart-")) {
@@ -438,7 +451,6 @@ export function Dashboard() {
       visibleChartOrder,
       summaryOrder,
       chartOrder,
-      hiddenSummaryIds,
       hiddenChartIds,
     ]
   );
@@ -472,9 +484,6 @@ export function Dashboard() {
   const { data: incomes = [], isLoading: incomesLoading } = useIncomes(incomeFilters);
   const { data: incomesTrend = [] } = useIncomes(incomeFiltersTrend);
   const { data: budgets = [], isLoading: budgetsLoading } = useBudgets();
-  const { data: assets = [], isLoading: assetsLoading } = useAssets();
-  const { data: assetBalanceRows = [] } = useAssetBalances();
-  const assetBalances = useMemo(() => balanceMap(assetBalanceRows), [assetBalanceRows]);
   const { data: holdings = [], isLoading: holdingsLoading } = useStockHoldings();
   const { data: quotes = {}, isLoading: pricesLoading } = useStockPrices(holdings);
   const { data: savingsGoals = [], isLoading: savingsGoalsLoading } = useSavingsGoals();
@@ -544,8 +553,12 @@ export function Dashboard() {
   const totalExpense = useMemo(() => expenses.reduce((sum, e) => sum + Number(e.amount), 0), [expenses]);
   const totalIncome = useMemo(() => incomes.reduce((sum, i) => sum + Number(i.amount), 0), [incomes]);
   const totalBudget = useMemo(() => budgets.reduce((sum, b) => sum + Number(b.amount), 0), [budgets]);
-  // 카드의 갚을 돈은 자산 합계에서 뺀다
-  const totalAsset = useMemo(() => assetTotals(assets, assetBalances).net, [assets, assetBalances]);
+  // 순자산·쓸 수 있는 돈·모은 돈 (자산 화면과 같은 계산). 카드의 갚을 돈은 뺀다
+  const money = useMemo(
+    () => moneySummary(assets, assetBalances, totalStockValue),
+    [assets, assetBalances, totalStockValue]
+  );
+  const stockPending = pricesLoading && holdings.length > 0;
   const netAmount = totalIncome - totalExpense;
 
   // 이번 달에 해당하는 월 예산만 더한다 (연 예산·지난달 예산 제외)
@@ -574,7 +587,14 @@ export function Dashboard() {
             value = won(totalIncome);
             break;
           case "asset":
-            value = won(totalAsset);
+            value = stockPending ? "시세 불러오는 중" : won(money.net);
+            break;
+          case "spendable":
+            value = won(money.spendable);
+            tone = money.spendable < 0 ? "minus" : undefined;
+            break;
+          case "saved":
+            value = won(money.saved);
             break;
           case "stock":
             value = pricesLoading && holdings.length > 0 ? "시세 불러오는 중" : won(totalStockValue);
@@ -585,7 +605,7 @@ export function Dashboard() {
         }
         return { id, label, value, tone };
       }),
-    [summaryOrder, totalExpense, totalBudget, totalIncome, totalAsset, totalStockValue, netAmount, pricesLoading, holdings.length]
+    [summaryOrder, totalExpense, totalBudget, totalIncome, money, totalStockValue, netAmount, pricesLoading, holdings.length, stockPending]
   );
 
   const summarySortableIds = useMemo(
