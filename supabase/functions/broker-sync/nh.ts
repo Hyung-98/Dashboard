@@ -21,6 +21,11 @@ export type NhPath = (typeof NH_ALLOWED_PATHS)[number];
 /** 운영 계좌 구분 (03은 모의투자라 운영 호스트에서 쓸 수 없다) */
 const LIVE_ACCOUNT_TYPES = new Set(["01", "02"]);
 const MAX_PAGES = 20;
+/**
+ * cts_flag 헤더 없이 응답코드로만 "다음 페이지 있음"을 알리는 경우 (NH SDK 종료 판정 규칙, 실측).
+ * 성공 여부를 rsp_cd로 판정하지 않는다 — 연속조회 판단에만 쓴다.
+ */
+const CONTINUE_CODES = new Set(["00165", "00218"]);
 
 type Json = Record<string, unknown>;
 
@@ -172,7 +177,7 @@ async function call(
     };
     if (page) {
       headers.cts = page.cts;
-      headers.cts_flag = page.ctsFlag;
+      if (page.ctsFlag) headers.cts_flag = page.ctsFlag;
     }
     await sleep(250);
     const res = await deps.fetch(`${NH_BASE_URL}${path}`, {
@@ -190,12 +195,31 @@ async function call(
     if (res.status === 429) throw new SyncError("rate_limited");
     if (!res.ok) throw new SyncError("upstream_error");
     const body = (await res.json()) as Json;
-    return { body, cts: res.headers.get("cts"), ctsFlag: res.headers.get("cts_flag") };
+    return {
+      body,
+      cts: (res.headers.get("cts") ?? "").trim() || null,
+      ctsFlag: (res.headers.get("cts_flag") ?? "").trim().toUpperCase() || null,
+    };
   }
   throw new SyncError("auth_failed");
 }
 
-/** 잔고처럼 Output_0(요약) + Output_1(목록)인 응답을 연속조회로 끝까지 모은다 */
+/**
+ * 다음 페이지가 있는지 (NH SDK의 종료 판정 규칙과 같음).
+ * cts가 없거나 직전과 같으면 끝, cts_flag N이면 끝, Y면 계속, 없으면 rsp_cd가 연속조회 코드일 때만 계속.
+ */
+export function hasNextPage(cts: string | null, ctsFlag: string | null, rspCd: unknown, prevCts: string | undefined): boolean {
+  if (!cts || cts === prevCts) return false;
+  if (ctsFlag === "N") return false;
+  if (ctsFlag === "Y") return true;
+  return CONTINUE_CODES.has(String(rspCd ?? "").trim());
+}
+
+/**
+ * 잔고처럼 Output_0(요약) + Output_1(목록)인 응답을 연속조회로 끝까지 모은다.
+ * HTTP 200이어도 업무 실패일 수 있으므로(성공 여부는 rsp_cd로 판정할 수 없다), 기대한 모양이 아니면 반영하지 않는다:
+ * Output_0은 객체, Output_1은 배열(비어 있어도 됨)이어야 한다. 목록이 아예 없으면 보유 종목이 없는 것으로 보지 않는다.
+ */
 async function callAllPages(deps: NhDeps, path: NhPath, input: Json): Promise<{ output0: Json; output1: Json[] }> {
   let output0: Json | null = null;
   const output1: Json[] = [];
@@ -206,10 +230,10 @@ async function callAllPages(deps: NhDeps, path: NhPath, input: Json): Promise<{ 
     if (!o0 || typeof o0 !== "object" || Array.isArray(o0)) throw new SyncError("incomplete");
     output0 ??= o0 as Json;
     const o1 = body.Output_1;
-    if (o1 !== undefined && !Array.isArray(o1)) throw new SyncError("incomplete");
-    output1.push(...((o1 as Json[] | undefined) ?? []));
-    if (ctsFlag !== "Y" || !cts || cts === page?.cts) return { output0, output1 };
-    page = { cts, ctsFlag };
+    if (!Array.isArray(o1)) throw new SyncError("incomplete");
+    output1.push(...(o1 as Json[]));
+    if (!hasNextPage(cts, ctsFlag, body.rsp_cd, page?.cts)) return { output0, output1 };
+    page = { cts: cts!, ctsFlag: ctsFlag ?? "" };
   }
   // 페이지가 너무 많으면 일부만 받은 것이므로 반영하지 않는다
   throw new SyncError("incomplete");

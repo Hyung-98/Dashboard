@@ -6,6 +6,7 @@ import {
   NH_BASE_URL,
   buildNhResult,
   fetchNhSync,
+  hasNextPage,
   normalizeKrSymbol,
   parseNhAccounts,
   parseNhKrBalance,
@@ -82,6 +83,17 @@ describe("나무 응답 매핑", () => {
     ]);
     expect(noRate.accounts[0]!.cash).toBe(1000);
     expect(noRate.warnings).toEqual(["usd_cash_omitted"]);
+  });
+});
+
+describe("hasNextPage (NH 종료 판정 규칙)", () => {
+  it("규칙표대로", () => {
+    expect(hasNextPage(null, "Y", undefined, undefined)).toBe(false);
+    expect(hasNextPage("a", "N", "00165", undefined)).toBe(false);
+    expect(hasNextPage("a", "Y", undefined, undefined)).toBe(true);
+    expect(hasNextPage("a", null, "00218", undefined)).toBe(true);
+    expect(hasNextPage("a", null, "00000", undefined)).toBe(false);
+    expect(hasNextPage("a", "Y", undefined, "a")).toBe(false); // 직전과 같으면 무한루프 방지
   });
 });
 
@@ -187,6 +199,28 @@ describe("fetchNhSync", () => {
       "/krstock/inquiry/v1/balance": [{ body: { rsp_cd: "x", rsp_msg: "error" } }],
     });
     await expect(fetchNhSync(deps(fetchFn as unknown as typeof fetch))).rejects.toMatchObject({ code: "incomplete" });
+  });
+
+  it("HTTP 200이어도 보유 종목 목록(Output_1)이 없으면 incomplete (업무 실패로 기존 값을 지우지 않게)", async () => {
+    const { fetchFn } = fakeNh({
+      "/n2/acctinfo": [{ body: { Output_0: [{ acct_no: "12345678901", acct_type: "01" }] } }],
+      "/krstock/inquiry/v1/balance": [{ body: { Output_0: { dca: 0 }, rsp_cd: "x", rsp_msg: "조회 실패" } }],
+    });
+    await expect(fetchNhSync(deps(fetchFn as unknown as typeof fetch))).rejects.toMatchObject({ code: "incomplete" });
+  });
+
+  it("cts_flag 없이 응답코드로만 알리는 연속조회도 끝까지 모은다", async () => {
+    const { fetchFn, calls } = fakeNh({
+      "/n2/acctinfo": [{ body: { Output_0: [{ acct_no: "12345678901", acct_type: "01" }] } }],
+      "/krstock/inquiry/v1/balance": [
+        { body: { Output_0: { dca: 1 }, Output_1: [{ iem_cd: "005930", itg_bnc_qty: 1, phs_pr: 1 }], rsp_cd: "00165" }, headers: { cts: "k2" } },
+        { body: { Output_0: { dca: 1 }, Output_1: [{ iem_cd: "000660", itg_bnc_qty: 1, phs_pr: 1 }], rsp_cd: "00000" }, headers: { cts: "k3" } },
+      ],
+      "/gbstock/inquiry/v1/balance": [balanceUs],
+    });
+    const r = await fetchNhSync(deps(fetchFn as unknown as typeof fetch));
+    expect(r.accounts[0]!.holdings.map((h) => h.symbol)).toEqual(["005930", "000660"]);
+    expect(calls.filter((c) => c.path === "/krstock/inquiry/v1/balance")[1]!.headers.cts).toBe("k2");
   });
 
   it("토큰 발급 실패는 auth_failed", async () => {
