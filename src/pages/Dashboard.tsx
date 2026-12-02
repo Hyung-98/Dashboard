@@ -28,7 +28,7 @@ import {
   useStockPrices,
   useSavingsGoals,
 } from "@/api/hooks";
-import { assetCompositionByCategory, assetKindOf, balanceMap, moneySummary } from "@/lib/assetBalance";
+import { assetCompositionByCategory, assetKindOf, balanceMap, goalProgress, moneySummary } from "@/lib/assetBalance";
 import { totalMarketValueKRW } from "@/lib/stockValuation";
 import { useTheme } from "@/contexts/ThemeContext";
 import { CardSkeleton, DateRangePicker, Select, type SelectOption } from "@/components/ui";
@@ -741,7 +741,7 @@ export function Dashboard() {
           </div>
           <ul className="goal-rows">
             {savingsGoals.map((g) => {
-              const current = Number(g.current_amount);
+              const current = goalProgress(g, assets, assetBalances).current;
               const target = Number(g.target_amount);
               const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
               return (

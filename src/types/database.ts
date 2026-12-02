@@ -118,6 +118,8 @@ export interface Database {
           billing_day: number | null;
           cycle_end_day: number | null;
           cycle_end_month_offset: number | null;
+          /** 저축 계좌 전용: 연결한 저축 목표 */
+          savings_goal_id: string | null;
         };
         Insert: {
           id?: string;
@@ -131,6 +133,7 @@ export interface Database {
           billing_day?: number | null;
           cycle_end_day?: number | null;
           cycle_end_month_offset?: number | null;
+          savings_goal_id?: string | null;
         };
         Update: {
           id?: string;
@@ -144,6 +147,7 @@ export interface Database {
           billing_day?: number | null;
           cycle_end_day?: number | null;
           cycle_end_month_offset?: number | null;
+          savings_goal_id?: string | null;
         };
       };
       transfers: {

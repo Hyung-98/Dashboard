@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { useCreateSavingsGoal, useUpdateSavingsGoal } from "@/api/hooks";
+import { useAssets, useCreateSavingsGoal, useLinkSavingsAccounts, useSavingsGoals, useUpdateSavingsGoal } from "@/api/hooks";
 import type { SavingsGoal } from "@/api/savingsGoals";
+import { Select, type SelectOption } from "@/components/ui";
+import { assetKindOf } from "@/lib/assetBalance";
 
 export interface SavingsGoalFormProps {
   initialData?: SavingsGoal | null;
@@ -21,6 +23,22 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
 
   const createGoal = useCreateSavingsGoal();
   const updateGoal = useUpdateSavingsGoal();
+  const linkAccounts = useLinkSavingsAccounts();
+  const { data: assets = [] } = useAssets();
+  const { data: goals = [] } = useSavingsGoals();
+
+  // 저축 계좌만 연결할 수 있다. 다른 목표에 연결된 계좌는 고르면 이 목표로 옮긴다.
+  const savingsAccounts = assets.filter((a) => assetKindOf(a) === "savings");
+  const currentlyLinked = initialData?.id
+    ? savingsAccounts.filter((a) => a.savings_goal_id === initialData.id).map((a) => a.id)
+    : [];
+  const [linkedIds, setLinkedIds] = useState<string[]>(currentlyLinked);
+  const goalName = new Map(goals.map((g) => [g.id, g.name]));
+  const accountOptions: SelectOption[] = savingsAccounts.map((a) => {
+    const other = a.savings_goal_id && a.savings_goal_id !== initialData?.id ? goalName.get(a.savings_goal_id) : null;
+    return { value: a.id, label: other ? `${a.name} (${other} 목표에 연결됨)` : a.name };
+  });
+  const usesAccounts = linkedIds.length > 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,11 +54,11 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
       setValidationError("목표 금액을 0보다 큰 숫자로 입력하세요.");
       return;
     }
-    if (Number.isNaN(currentNum) || currentNum < 0) {
+    if (!usesAccounts && (Number.isNaN(currentNum) || currentNum < 0)) {
       setValidationError("현재 금액을 0 이상으로 입력하세요.");
       return;
     }
-    if (currentNum > targetNum) {
+    if (!usesAccounts && currentNum > targetNum) {
       setValidationError("현재 금액은 목표 금액을 초과할 수 없습니다.");
       return;
     }
@@ -52,17 +70,19 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
           payload: {
             name: name.trim(),
             target_amount: targetNum,
-            current_amount: currentNum,
+            ...(usesAccounts ? {} : { current_amount: currentNum }),
             target_date: targetDate.trim() || null,
           },
         });
+        await linkAccounts.mutateAsync({ goalId: initialData.id, assetIds: linkedIds, currentlyLinked });
       } else {
-        await createGoal.mutateAsync({
+        const goalId = await createGoal.mutateAsync({
           name: name.trim(),
           target_amount: targetNum,
-          current_amount: currentNum,
+          current_amount: usesAccounts ? 0 : currentNum,
           target_date: targetDate.trim() || null,
         });
+        if (usesAccounts) await linkAccounts.mutateAsync({ goalId, assetIds: linkedIds, currentlyLinked: [] });
       }
       onSuccess?.();
     } catch {
@@ -74,8 +94,9 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
     validationError ??
     (createGoal.error as Error | null)?.message ??
     (updateGoal.error as Error | null)?.message ??
+    (linkAccounts.error as Error | null)?.message ??
     null;
-  const isPending = createGoal.isPending || updateGoal.isPending;
+  const isPending = createGoal.isPending || updateGoal.isPending || linkAccounts.isPending;
   const errorId = "savings-goal-form-error";
 
   return (
@@ -116,21 +137,38 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
           aria-invalid={!!errorMessage}
         />
       </div>
-      <div className="form-field">
-        <label htmlFor="savings-goal-current" className="form-label">
-          현재 금액
-        </label>
-        <input
-          id="savings-goal-current"
-          type="number"
-          min={0}
-          className="input-number"
-          value={currentAmount}
-          onChange={(e) => setCurrentAmount(e.target.value)}
-          placeholder="0"
-          aria-invalid={!!errorMessage}
-        />
-      </div>
+      {savingsAccounts.length > 0 && (
+        <div className="form-field">
+          <span className="form-label">연결할 저축 계좌</span>
+          <Select<string>
+            multiple
+            options={accountOptions}
+            value={linkedIds}
+            onChange={(ids) => setLinkedIds(ids)}
+            placeholder="저축 계좌 선택 (선택)"
+          />
+          <p className="form-hint">
+            연결하면 계좌 잔액으로 모은 금액을 계산해요. 계좌에서 돈을 꺼내면 진행률도 그만큼 줄어요.
+          </p>
+        </div>
+      )}
+      {!usesAccounts && (
+        <div className="form-field">
+          <label htmlFor="savings-goal-current" className="form-label">
+            현재 금액
+          </label>
+          <input
+            id="savings-goal-current"
+            type="number"
+            min={0}
+            className="input-number"
+            value={currentAmount}
+            onChange={(e) => setCurrentAmount(e.target.value)}
+            placeholder="0"
+            aria-invalid={!!errorMessage}
+          />
+        </div>
+      )}
       <div className="form-field">
         <label htmlFor="savings-goal-date" className="form-label">
           목표일 (선택)

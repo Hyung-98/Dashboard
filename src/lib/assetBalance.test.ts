@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { assetCompositionByCategory, assetTabOf, assetTotals, balanceMap, moneySummary, signedAssetValue } from "./assetBalance";
+import {
+  assetCompositionByCategory,
+  assetTabOf,
+  assetTotals,
+  balanceMap,
+  goalProgress,
+  moneySummary,
+  signedAssetValue,
+} from "./assetBalance";
 import type { AssetBalance } from "@/types/domain";
 
 const bal = (asset_id: string, kind: AssetBalance["kind"], balance: number): AssetBalance => ({
@@ -85,5 +93,27 @@ describe("moneySummary", () => {
   it("탭: 입출금·카드 / 저축 / 기타", () => {
     expect(assets.map(assetTabOf)).toEqual(["other", "spending", "savings", "spending"]);
     expect(assetTabOf({})).toBe("other");
+  });
+});
+
+describe("goalProgress", () => {
+  const goal = { id: "g", current_amount: 777 };
+  it("연결된 저축 계좌가 없으면 직접 입력한 금액", () => {
+    expect(goalProgress(goal, [], new Map())).toEqual({ current: 777, linked: [] });
+  });
+  it("연결된 저축 계좌 잔액의 합 (꺼낸 돈은 잔액에 이미 반영)", () => {
+    const assets = [
+      { id: "s1", name: "적금", kind: "savings" as const, amount: 0, savings_goal_id: "g" },
+      { id: "s2", name: "파킹", kind: "savings" as const, amount: 0, savings_goal_id: "g" },
+      { id: "s3", name: "다른 목표", kind: "savings" as const, amount: 0, savings_goal_id: "x" },
+    ];
+    const balances = balanceMap([bal("s1", "savings", 1000), bal("s2", "savings", 500), bal("s3", "savings", 9)]);
+    expect(goalProgress(goal, assets, balances)).toEqual({
+      current: 1500,
+      linked: [
+        { id: "s1", name: "적금" },
+        { id: "s2", name: "파킹" },
+      ],
+    });
   });
 });

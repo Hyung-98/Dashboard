@@ -138,3 +138,23 @@ export function assetTabOf(asset: { kind?: AssetKind | null }): Exclude<AssetTab
       return "other";
   }
 }
+
+export interface GoalProgress {
+  /** 모은 금액: 연결된 저축 계좌가 있으면 그 잔액 합, 없으면 직접 입력한 current_amount */
+  current: number;
+  /** 연결된 저축 계좌 */
+  linked: { id: string; name: string }[];
+}
+
+export function goalProgress(
+  goal: { id: string; current_amount: number | string },
+  assets: (AssetLike & { name: string; savings_goal_id?: string | null })[],
+  balances: Map<string, AssetBalance>
+): GoalProgress {
+  const linked = assets.filter((a) => assetKindOf(a) === "savings" && a.savings_goal_id === goal.id);
+  if (linked.length === 0) return { current: Number(goal.current_amount), linked: [] };
+  return {
+    current: linked.reduce((sum, a) => sum + signedAssetValue(a, balances), 0),
+    linked: linked.map((a) => ({ id: a.id, name: a.name })),
+  };
+}

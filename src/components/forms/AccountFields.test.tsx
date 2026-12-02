@@ -15,6 +15,7 @@ vi.mock("@/api/hooks", () => ({
   useCreateIncome: h.mutation,
   useUpdateIncome: h.mutation,
   useCreateAsset: h.mutation,
+  useSavingsGoals: () => ({ data: [] }),
   useUpdateAsset: h.mutation,
 }));
 
@@ -82,5 +83,16 @@ describe("카드의 결제 계좌", () => {
     h.assets = [account];
     render(<AssetForm initialData={account} currentBalance={1000} />);
     expect(screen.queryByText(/종류를 바꿀 수 없어요/)).toBeNull();
+  });
+});
+
+describe("저축 계좌", () => {
+  it("저축 계좌만 있으면 지출에는 결제 수단 칸이 없고, 수입에는 입금 계좌로 고를 수 있다", () => {
+    h.assets = [{ id: "s", name: "여행적금", kind: "savings" }];
+    const { unmount } = render(<ExpenseForm />);
+    expect(screen.queryByText("결제 수단")).toBeNull();
+    unmount();
+    render(<IncomeForm />);
+    expect(screen.getByText("입금 계좌")).toBeInTheDocument();
   });
 });

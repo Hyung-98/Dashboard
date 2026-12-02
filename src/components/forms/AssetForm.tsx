@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAssets, useCategories, useCreateAsset, useUpdateAsset } from "@/api/hooks";
+import { useAssets, useCategories, useCreateAsset, useSavingsGoals, useUpdateAsset } from "@/api/hooks";
 import { Select, type SelectOption } from "@/components/ui";
 import type { AssetWithCategory } from "@/types/domain";
 import type { AssetKind } from "@/types/database";
@@ -25,6 +25,7 @@ export interface AssetFormProps {
 const KIND_OPTIONS: SelectOption<AssetKind>[] = [
   { value: "manual", label: "직접 입력" },
   { value: "account", label: "입출금 계좌 (잔액 자동 계산)" },
+  { value: "savings", label: "저축 계좌 (예금·적금·파킹통장)" },
   { value: "card", label: "카드 (갚을 돈 자동 계산)" },
 ];
 
@@ -75,6 +76,12 @@ export function AssetForm({ initialData, currentBalance, defaultKind, onSuccess 
 
   const { data: categories = [] } = useCategories();
   const { data: assets = [] } = useAssets();
+  const { data: goals = [] } = useSavingsGoals();
+  const [savingsGoalId, setSavingsGoalId] = useState<string | null>(initialData?.savings_goal_id ?? null);
+  const goalOptions: SelectOption[] = [
+    { value: "", label: "연결 안 함" },
+    ...goals.map((g) => ({ value: g.id, label: g.name })),
+  ];
   const createAsset = useCreateAsset();
   const updateAsset = useUpdateAsset();
 
@@ -136,6 +143,8 @@ export function AssetForm({ initialData, currentBalance, defaultKind, onSuccess 
             cycle_end_month_offset: cycle.cycleEndMonthOffset,
           }
         : { pay_account_id: null, billing_day: null, cycle_end_day: null, cycle_end_month_offset: null };
+    // 저축 목표는 저축 계좌만 연결할 수 있다 (DB CHECK와 같음)
+    const goalField = { savings_goal_id: kind === "savings" ? savingsGoalId || null : null };
 
     try {
       if (isEdit && initialData?.id) {
@@ -148,6 +157,7 @@ export function AssetForm({ initialData, currentBalance, defaultKind, onSuccess 
             kind,
             category_id: categoryId || null,
             ...cardFields,
+            ...goalField,
             ...(kind === "manual" ? { amount: amountNum } : {}),
             ...(rebase ? { amount: amountNum, updated_at: toLocalDateKey(new Date()) } : {}),
           },
@@ -159,6 +169,7 @@ export function AssetForm({ initialData, currentBalance, defaultKind, onSuccess 
           amount: amountNum,
           category_id: categoryId || null,
           ...cardFields,
+          ...goalField,
         });
       }
       onSuccess?.();
@@ -215,8 +226,10 @@ export function AssetForm({ initialData, currentBalance, defaultKind, onSuccess 
         {kind !== "manual" && (
           <p className="form-hint">
             {kind === "account"
-              ? "연결한 수입·지출·이체로 잔액을 계산해요."
-              : "카드로 쓴 지출이 갚을 돈으로 쌓이고, 결제일에 결제 계좌에서 자동으로 빠져나가요."}{" "}
+              ? "체크카드·계좌이체·카드 대금처럼 생활비가 드나드는 통장이에요. 연결한 수입·지출·이체로 잔액을 계산해요."
+              : kind === "savings"
+                ? "모으는 돈을 넣는 통장이에요. 지출 결제 수단과 카드 결제 계좌로는 고를 수 없어요. 이체로 넣고 뺀 돈과 이자(수입)로 잔액을 계산해요."
+                : "카드로 쓴 지출이 갚을 돈으로 쌓이고, 결제일에 결제 계좌에서 자동으로 빠져나가요."}{" "}
             저장한 날이 기준일이 되고, 그날 기록은 이 금액에 이미 들어 있다고 봐요.
           </p>
         )}
@@ -237,6 +250,23 @@ export function AssetForm({ initialData, currentBalance, defaultKind, onSuccess 
           aria-invalid={!!errorMessage}
         />
       </div>
+      {kind === "savings" && goals.length > 0 && (
+        <div className="form-field">
+          <span className="form-label">저축 목표</span>
+          <Select
+            options={goalOptions}
+            value={savingsGoalId ?? ""}
+            onChange={(v) => setSavingsGoalId(v || null)}
+            placeholder="저축 목표 선택 (선택)"
+          />
+          <p className="form-hint">연결하면 이 계좌 잔액이 목표의 모은 금액에 더해져요.</p>
+        </div>
+      )}
+      {isEdit && initialKind === "savings" && kind !== "savings" && initialData?.savings_goal_id && (
+        <p className="form-hint tag-warning" role="status">
+          저축 계좌가 아니게 되면 저축 목표 연결이 풀려요.
+        </p>
+      )}
       {kind === "card" && (
         <>
           <div className="form-field">
