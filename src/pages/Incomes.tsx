@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useIncomeFilters } from "@/hooks/useIncomeFilters";
-import { useIncomes, useCategories, useDeleteIncome } from "@/api/hooks";
+import { useAssets, useIncomes, useCategories, useDeleteIncome } from "@/api/hooks";
+import { assetKindOf } from "@/lib/assetBalance";
 import { downloadIncomesCsv } from "@/lib/csvExport";
 import type { SelectOption } from "@/components/ui";
 import { Table, Select, DateRangePicker, TableSkeleton, Modal } from "@/components/ui";
@@ -18,6 +19,10 @@ export function Incomes() {
   const { data: incomes = [], isLoading, isError, error } = useIncomes(filters);
   const { data: categories = [] } = useCategories();
   const deleteIncome = useDeleteIncome();
+  const { data: assets = [] } = useAssets();
+  // 계좌 자산이 있을 때만 입금 계좌 열을 보여 준다
+  const showAccount = assets.some((a) => assetKindOf(a) === "account");
+  const assetNames = useMemo(() => new Map(assets.map((a) => [a.id, a.name])), [assets]);
 
   const columns: Column<IncomeWithCategory>[] = [
     {
@@ -43,6 +48,16 @@ export function Incomes() {
       header: "메모",
       render: (row) => row.memo || <span className="cell-muted">-</span>,
     },
+    ...(showAccount
+      ? [
+          {
+            key: "asset",
+            header: "입금 계좌",
+            render: (row: IncomeWithCategory) =>
+              (row.asset_id && assetNames.get(row.asset_id)) || <span className="cell-muted">-</span>,
+          },
+        ]
+      : []),
     {
       key: "recurrence",
       header: "반복 / 다음일",

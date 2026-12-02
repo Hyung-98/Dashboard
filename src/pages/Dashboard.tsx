@@ -18,7 +18,17 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
-import { useExpenses, useIncomes, useBudgets, useAssets, useStockHoldings, useStockPrices, useSavingsGoals } from "@/api/hooks";
+import {
+  useExpenses,
+  useIncomes,
+  useBudgets,
+  useAssets,
+  useAssetBalances,
+  useStockHoldings,
+  useStockPrices,
+  useSavingsGoals,
+} from "@/api/hooks";
+import { assetCompositionByCategory, assetTotals, balanceMap } from "@/lib/assetBalance";
 import { totalMarketValueKRW } from "@/lib/stockValuation";
 import { useTheme } from "@/contexts/ThemeContext";
 import { CardSkeleton, DateRangePicker, Select, type SelectOption } from "@/components/ui";
@@ -463,6 +473,8 @@ export function Dashboard() {
   const { data: incomesTrend = [] } = useIncomes(incomeFiltersTrend);
   const { data: budgets = [], isLoading: budgetsLoading } = useBudgets();
   const { data: assets = [], isLoading: assetsLoading } = useAssets();
+  const { data: assetBalanceRows = [] } = useAssetBalances();
+  const assetBalances = useMemo(() => balanceMap(assetBalanceRows), [assetBalanceRows]);
   const { data: holdings = [], isLoading: holdingsLoading } = useStockHoldings();
   const { data: quotes = {}, isLoading: pricesLoading } = useStockPrices(holdings);
   const { data: savingsGoals = [], isLoading: savingsGoalsLoading } = useSavingsGoals();
@@ -517,14 +529,8 @@ export function Dashboard() {
     [budgetVsSpentData]
   );
 
-  const assetCategoryData = useMemo(() => {
-    const byCat: Record<string, number> = {};
-    assets.forEach((a) => {
-      const name = a.categories?.name ?? "기타";
-      byCat[name] = (byCat[name] ?? 0) + Number(a.amount);
-    });
-    return Object.entries(byCat).map(([name, value]) => ({ name, value }));
-  }, [assets]);
+  // 계좌·카드는 계산된 잔액(asset_balances) 기준. 카드의 갚을 돈은 구성 차트에서 뺀다 (음수 조각은 그릴 수 없음)
+  const assetCategoryData = useMemo(() => assetCompositionByCategory(assets, assetBalances), [assets, assetBalances]);
 
   // 미국 주식은 원화 환산가 기준으로 합산 (달러 가격을 원으로 더하지 않음)
   const totalStockValue = useMemo(() => totalMarketValueKRW(holdings, quotes), [holdings, quotes]);
@@ -538,7 +544,8 @@ export function Dashboard() {
   const totalExpense = useMemo(() => expenses.reduce((sum, e) => sum + Number(e.amount), 0), [expenses]);
   const totalIncome = useMemo(() => incomes.reduce((sum, i) => sum + Number(i.amount), 0), [incomes]);
   const totalBudget = useMemo(() => budgets.reduce((sum, b) => sum + Number(b.amount), 0), [budgets]);
-  const totalAsset = useMemo(() => assets.reduce((sum, a) => sum + Number(a.amount), 0), [assets]);
+  // 카드의 갚을 돈은 자산 합계에서 뺀다
+  const totalAsset = useMemo(() => assetTotals(assets, assetBalances).net, [assets, assetBalances]);
   const netAmount = totalIncome - totalExpense;
 
   // 이번 달에 해당하는 월 예산만 더한다 (연 예산·지난달 예산 제외)

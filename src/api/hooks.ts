@@ -1,8 +1,18 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { fetchCategories, seedDefaultCategories, createCategory, updateCategory, deleteCategory } from "./categories";
 import { fetchExpenses, createExpense, updateExpense, deleteExpense } from "./expenses";
 import { fetchBudgets, createBudget, updateBudget, deleteBudget } from "./budgets";
-import { fetchAssets, createAsset, updateAsset, deleteAsset } from "./assets";
+import {
+  fetchAssets,
+  createAsset,
+  updateAsset,
+  deleteAsset,
+  reconcileAsset,
+  fetchAssetBalances,
+  fetchRecentTransfers,
+  createTransfer,
+  deleteTransfer,
+} from "./assets";
 import { fetchIncomes, createIncome, updateIncome, deleteIncome } from "./incomes";
 import { fetchStockHoldings, createStockHolding, updateStockHolding, deleteStockHolding } from "./stocks";
 import { fetchStockTransactions, createStockTransaction, deleteStockTransaction } from "./stockTransactions";
@@ -14,6 +24,11 @@ import { queryKeys } from "./queryKeys";
 import type { ExpenseFilters } from "@/types/filters";
 import type { IncomeFilters } from "@/types/filters";
 import type { Insertable, Updatable } from "@/types/database";
+
+/** 계산된 잔액은 지출·수입·이체·자산 기록에서 나온다. 그중 하나가 바뀌면 함께 다시 불러온다. */
+function invalidateBalances(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: queryKeys.assetBalances() });
+}
 
 export function useCategories() {
   return useQuery({
@@ -89,6 +104,7 @@ export function useCreateExpense() {
     mutationFn: (payload: Omit<Insertable<"expenses">, "id" | "created_at" | "user_id">) => createExpense(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.all, "expenses"] });
+      invalidateBalances(queryClient);
     },
   });
 }
@@ -99,6 +115,7 @@ export function useUpdateExpense() {
     mutationFn: ({ id, payload }: { id: string; payload: Updatable<"expenses"> }) => updateExpense(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.all, "expenses"] });
+      invalidateBalances(queryClient);
     },
   });
 }
@@ -109,6 +126,7 @@ export function useDeleteExpense() {
     mutationFn: deleteExpense,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.all, "expenses"] });
+      invalidateBalances(queryClient);
     },
   });
 }
@@ -149,6 +167,8 @@ export function useCreateAsset() {
     mutationFn: (payload: Omit<Insertable<"assets">, "id" | "updated_at" | "user_id">) => createAsset(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.assets() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transfers() });
+      invalidateBalances(queryClient);
     },
   });
 }
@@ -159,6 +179,8 @@ export function useUpdateAsset() {
     mutationFn: ({ id, payload }: { id: string; payload: Updatable<"assets"> }) => updateAsset(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.assets() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transfers() });
+      invalidateBalances(queryClient);
     },
   });
 }
@@ -169,6 +191,55 @@ export function useDeleteAsset() {
     mutationFn: deleteAsset,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.assets() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transfers() });
+      invalidateBalances(queryClient);
+    },
+  });
+}
+
+export function useReconcileAsset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, amount }: { id: string; amount: number }) => reconcileAsset(id, amount),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.assets() });
+      invalidateBalances(queryClient);
+    },
+  });
+}
+
+export function useAssetBalances() {
+  return useQuery({
+    queryKey: queryKeys.assetBalances(),
+    queryFn: fetchAssetBalances,
+  });
+}
+
+export function useTransfers() {
+  return useQuery({
+    queryKey: queryKeys.transfers(),
+    queryFn: fetchRecentTransfers,
+  });
+}
+
+export function useCreateTransfer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createTransfer,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.transfers() });
+      invalidateBalances(queryClient);
+    },
+  });
+}
+
+export function useDeleteTransfer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteTransfer,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.transfers() });
+      invalidateBalances(queryClient);
     },
   });
 }
@@ -275,6 +346,7 @@ export function useCreateIncome() {
     mutationFn: (payload: Omit<Insertable<"incomes">, "id" | "created_at" | "user_id">) => createIncome(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.all, "incomes"] });
+      invalidateBalances(queryClient);
     },
   });
 }
@@ -285,6 +357,7 @@ export function useUpdateIncome() {
     mutationFn: ({ id, payload }: { id: string; payload: Updatable<"incomes"> }) => updateIncome(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.all, "incomes"] });
+      invalidateBalances(queryClient);
     },
   });
 }
@@ -295,6 +368,7 @@ export function useDeleteIncome() {
     mutationFn: deleteIncome,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...queryKeys.all, "incomes"] });
+      invalidateBalances(queryClient);
     },
   });
 }

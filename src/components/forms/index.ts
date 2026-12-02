@@ -7,3 +7,5 @@ export { StockForm } from "./StockForm";
 export { StockTransactionForm } from "./StockTransactionForm";
 export { SavingsGoalForm } from "./SavingsGoalForm";
 export { PortfolioTargetForm } from "./PortfolioTargetForm";
+export { TransferForm } from "./TransferForm";
+export { ReconcileForm } from "./ReconcileForm";

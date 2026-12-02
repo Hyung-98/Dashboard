@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { resolveNextOccurrence, todayInSeoul } from "@/lib/recurrence";
-import { useCategories, useCreateExpense, useUpdateExpense, useBudgets } from "@/api/hooks";
+import { useAssets, useCategories, useCreateExpense, useUpdateExpense, useBudgets } from "@/api/hooks";
+import { assetKindOf, isTrackedAsset } from "@/lib/assetBalance";
 import { Select, type SelectOption } from "@/components/ui";
 import type { ExpenseWithCategory } from "@/types/domain";
 
@@ -16,6 +17,7 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
   const [occurredAt, setOccurredAt] = useState<string>(initialData?.occurred_at ?? "");
   const [memo, setMemo] = useState<string>(initialData?.memo ?? "");
   const [budgetId, setBudgetId] = useState<string | null>(initialData?.budget_id ?? null);
+  const [assetId, setAssetId] = useState<string | null>(initialData?.asset_id ?? null);
   const [recurrenceFrequency, setRecurrenceFrequency] = useState<"none" | "weekly" | "monthly">(
     (initialData?.recurrence_frequency as "none" | "weekly" | "monthly") ?? "none"
   );
@@ -26,6 +28,7 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
 
   const { data: categories = [] } = useCategories();
   const { data: budgets = [] } = useBudgets();
+  const { data: assets = [] } = useAssets();
   const createExpense = useCreateExpense();
   const updateExpense = useUpdateExpense();
 
@@ -38,6 +41,17 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
     value: b.id,
     label: `${b.categories?.name ?? "-"} / ${b.amount.toLocaleString()}원`,
   }));
+
+  // 결제 수단: 계좌·카드. 하나도 없으면 칸을 숨긴다 (이미 연결된 기록을 고칠 때는 보여 준다)
+  const paymentAssets = assets.filter(isTrackedAsset);
+  const paymentOptions: SelectOption[] = [
+    { value: "", label: "선택 안 함" },
+    ...paymentAssets.map((a) => ({
+      value: a.id,
+      label: assetKindOf(a) === "card" ? `${a.name} (카드)` : a.name,
+    })),
+  ];
+  const showPayment = paymentAssets.length > 0 || Boolean(initialData?.asset_id);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,6 +95,7 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
             occurred_at: occurredAt,
             memo: memo.trim() || null,
             budget_id: budgetId || null,
+            asset_id: assetId || null,
             recurrence_frequency: freq,
             recurrence_interval: recurrenceInterval,
             next_occurrence: nextOcc,
@@ -93,6 +108,7 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
           occurred_at: occurredAt,
           memo: memo.trim() || null,
           budget_id: budgetId || null,
+          asset_id: assetId || null,
           recurrence_frequency: freq,
           recurrence_interval: recurrenceInterval,
           next_occurrence: nextOcc,
@@ -173,6 +189,18 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
           placeholder="메모 (선택)"
         />
       </div>
+      {showPayment && (
+        <div className="form-field">
+          <span className="form-label">결제 수단</span>
+          <Select
+            options={paymentOptions}
+            value={assetId ?? ""}
+            onChange={(v) => setAssetId(v || null)}
+            placeholder="결제 수단 선택 (선택)"
+          />
+          <p className="form-hint">카드를 고르면 통장 잔액은 결제일에 줄어들어요.</p>
+        </div>
+      )}
       <div className="form-field">
         <label htmlFor="expense-budget" className="form-label">
           예산 연결
