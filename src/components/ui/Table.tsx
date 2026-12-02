@@ -5,6 +5,8 @@ export interface Column<T> {
   header: string;
   render?: (row: T) => ReactNode;
   sortable?: boolean;
+  /** 금액·수량 등 숫자 열은 "right" */
+  align?: "left" | "right" | "center";
 }
 
 interface TableProps<T> {
@@ -32,20 +34,15 @@ export function Table<T>({
 }: TableProps<T>) {
   if (loading) {
     return (
-      <div className="table-wrap" style={{ padding: "1rem", color: "var(--color-text-secondary)" }}>
-        로딩 중...
+      <div className="table-wrap table-loading" aria-busy="true">
+        불러오는 중…
       </div>
     );
   }
 
   if (data.length === 0) {
     return (
-      <div
-        className="table-wrap"
-        style={{ padding: "2rem", textAlign: "center", color: "var(--color-text-secondary)" }}
-      >
-        {emptyMessage}
-      </div>
+      <div className="table-wrap table-empty">{emptyMessage}</div>
     );
   }
 
@@ -65,7 +62,12 @@ export function Table<T>({
                     : "none"
                   : undefined;
                 return (
-                  <th key={col.key} scope="col" aria-sort={ariaSort}>
+                  <th
+                    key={col.key}
+                    scope="col"
+                    aria-sort={ariaSort}
+                    className={col.align && col.align !== "left" ? `align-${col.align}` : undefined}
+                  >
                     {col.sortable && onSort ? (
                       <button
                         type="button"
@@ -102,7 +104,10 @@ export function Table<T>({
                 onClick={() => onRowClick?.(row)}
               >
                 {columns.map((col) => (
-                  <td key={col.key}>
+                  <td
+                    key={col.key}
+                    className={col.align && col.align !== "left" ? `align-${col.align}` : undefined}
+                  >
                     {col.render ? col.render(row) : String((row as Record<string, unknown>)[col.key] ?? "")}
                   </td>
                 ))}

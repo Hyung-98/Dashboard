@@ -122,7 +122,7 @@ export function PortfolioTargetForm({
       >
         합계: {total.toFixed(1)}%
         {total > 0 && Math.abs(total - 100) >= 0.01 && (
-          <span style={{ color: "#ef4444", marginLeft: 8 }}>
+          <span style={{ color: "var(--color-danger)", marginLeft: 8 }}>
             (100%
             {total < 100
               ? `까지 ${(100 - total).toFixed(1)}% 부족`

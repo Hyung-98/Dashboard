@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
 import { toLocalDateKey } from "@/lib/date";
 import { useBudgets, useExpenses, useDeleteBudget } from "@/api/hooks";
-import { Table, TableSkeleton, Modal } from "@/components/ui";
+import { Table, TableSkeleton, Modal, Meter } from "@/components/ui";
+import { won } from "@/lib/format";
 import { BudgetForm } from "@/components/forms";
 import type { Column } from "@/components/ui";
 import type { BudgetWithCategory } from "@/types/domain";
@@ -37,7 +38,7 @@ export function Budgets() {
       const spent = expenses
         .filter((e) => e.budget_id === b.id && isExpenseInBudgetPeriod(e.occurred_at, b.period_start, b.period))
         .reduce((sum, e) => sum + Number(e.amount), 0);
-      const remaining = Math.max(0, Number(b.amount) - spent);
+      const remaining = Number(b.amount) - spent;
       const usagePercent = Number(b.amount) > 0 ? (spent / Number(b.amount)) * 100 : 0;
       return { ...b, spent, remaining, usagePercent };
     });
@@ -62,31 +63,27 @@ export function Budgets() {
     {
       key: "amount",
       header: "예산 금액",
-      render: (row) => row.amount.toLocaleString() + "원",
+      align: "right",
+      render: (row) => won(Number(row.amount)),
     },
     {
       key: "spent",
       header: "사용액",
-      render: (row) => row.spent.toLocaleString() + "원",
+      align: "right",
+      render: (row) => won(row.spent),
     },
     {
       key: "remaining",
-      header: "잔여",
-      render: (row) => (
-        <span className={row.remaining >= 0 ? undefined : "text-trend-down"}>{row.remaining.toLocaleString()}원</span>
-      ),
+      header: "남은 금액",
+      align: "right",
+      render: (row) =>
+        row.remaining >= 0 ? won(row.remaining) : <span className="text-trend-down">{won(-row.remaining)} 초과</span>,
     },
     {
       key: "usagePercent",
       header: "사용률",
       render: (row) => (
-        <span
-          className={
-            row.usagePercent > 100 ? "text-trend-down" : row.usagePercent > 80 ? "text-warning" : undefined
-          }
-        >
-          {row.usagePercent.toFixed(0)}%
-        </span>
+        <Meter kind="usage" percent={row.usagePercent} label={`${row.categories?.name ?? "예산"} 사용률`} />
       ),
     },
     {
@@ -116,6 +113,15 @@ export function Budgets() {
     [budgetsWithSpent]
   );
 
+  // 이번 달 월 예산만 묶어 첫 줄 문장으로 보여 준다
+  const thisMonth = useMemo(() => {
+    const ym = toLocalDateKey(new Date()).slice(0, 7);
+    const rows = budgetsWithSpent.filter((b) => b.period === "monthly" && b.period_start.slice(0, 7) === ym);
+    const budget = rows.reduce((s, b) => s + Number(b.amount), 0);
+    const spent = rows.reduce((s, b) => s + b.spent, 0);
+    return { count: rows.length, budget, spent };
+  }, [budgetsWithSpent]);
+
   if (isError) {
     return (
       <div className="error-alert" role="alert">
@@ -133,9 +139,23 @@ export function Budgets() {
         </button>
       </header>
       {getBudgetAlertEnabled() && overrunCount > 0 && (
-        <div className="budget-overrun-alert" role="alert" style={{ marginTop: "0.75rem" }}>
-          {overrunCount}개 예산이 초과되었습니다.
+        <div className="budget-overrun-alert" role="alert">
+          예산을 넘은 항목이 {overrunCount}개 있어요.
         </div>
+      )}
+      {!isLoading && thisMonth.count > 0 && (
+        <p className="page-summary">
+          이번 달 예산 <strong>{won(thisMonth.budget)}</strong> 중 <strong>{won(thisMonth.spent)}</strong>을 썼어요.{" "}
+          {thisMonth.spent <= thisMonth.budget ? (
+            <>
+              <strong>{won(thisMonth.budget - thisMonth.spent)}</strong> 남았어요.
+            </>
+          ) : (
+            <>
+              <strong className="is-minus">{won(thisMonth.spent - thisMonth.budget)}</strong> 넘었어요.
+            </>
+          )}
+        </p>
       )}
       <Modal
         open={addModalOpen || editingBudget != null}
@@ -161,7 +181,7 @@ export function Budgets() {
           columns={columns}
           data={budgetsWithSpent}
           getRowKey={(row) => row.id}
-          emptyMessage="등록된 예산이 없습니다."
+          emptyMessage="아직 예산이 없어요. 예산 추가로 이번 달 한도를 정해 보세요."
         />
       )}
     </div>

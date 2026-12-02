@@ -14,6 +14,7 @@ import { StockForm, StockTransactionForm } from "@/components/forms";
 import { PortfolioAllocationCharts } from "@/components/PortfolioAllocationCharts";
 import type { Column } from "@/components/ui";
 import type { StockHolding } from "@/types/domain";
+import { signedWon, toneClass, won } from "@/lib/format";
 
 /** 정렬 비교용 값 반환. 금액 비교는 통화가 섞이지 않도록 원화 환산값 기준. */
 function getSortValue(sortKey: string, row: StockHolding, v: HoldingValuation, totalValueKRW: number): string | number {
@@ -85,18 +86,21 @@ export function Stocks() {
         key: "quantity",
         header: "수량",
         sortable: true,
+        align: "right",
         render: (row) => row.quantity.toLocaleString(undefined, { maximumFractionDigits: 2 }),
       },
       {
         key: "average_buy_price",
         header: "평균 매수가",
         sortable: true,
+        align: "right",
         render: (row) => formatStockMoney(Number(row.average_buy_price), marketCurrency(row.market)),
       },
       {
         key: "current_price",
         header: "현재가",
         sortable: true,
+        align: "right",
         render: (row) => {
           if (pricesLoading) return "…";
           const v = valuations.get(row.id);
@@ -108,6 +112,7 @@ export function Stocks() {
         key: "market_value",
         header: "평가금액",
         sortable: true,
+        align: "right",
         render: (row) => {
           const v = valuations.get(row.id);
           if (v?.marketValue == null) return "-";
@@ -117,7 +122,7 @@ export function Stocks() {
             <span>
               {main}
               <br />
-              <small style={{ color: "var(--color-text-secondary)" }}>≈ {formatStockMoney(Math.round(v.marketValueKRW), "KRW")}</small>
+              <small className="cell-muted">≈ {formatStockMoney(Math.round(v.marketValueKRW), "KRW")}</small>
             </span>
           );
         },
@@ -126,17 +131,23 @@ export function Stocks() {
         key: "pnl",
         header: "손익",
         sortable: true,
+        align: "right",
         render: (row) => {
           const v = valuations.get(row.id);
           if (v?.profit == null) return "-";
-          const sign = v.profit >= 0 ? "" : "-";
+          const sign = v.profit > 0 ? "+" : v.profit < 0 ? "−" : "";
           const amountStr = formatStockMoney(Math.abs(v.profit), v.currency);
           const pct = v.profitPct ?? 0;
+          const tone = v.profit > 0 ? "text-trend-up" : v.profit < 0 ? "text-trend-down" : undefined;
           return (
-            <span className={v.profit >= 0 ? "text-trend-up" : "text-trend-down"}>
+            <span className={tone}>
               {sign}
-              {amountStr} ({pct >= 0 ? "+" : ""}
-              {pct.toFixed(1)}%)
+              {amountStr}
+              <br />
+              <small>
+                {pct > 0 ? "+" : pct < 0 ? "−" : ""}
+                {Math.abs(pct).toFixed(1)}%
+              </small>
             </span>
           );
         },
@@ -145,6 +156,7 @@ export function Stocks() {
         key: "percentage",
         header: "비중",
         sortable: true,
+        align: "right",
         render: (row) => {
           const v = valuations.get(row.id);
           if (v?.marketValueKRW == null || totalValueKRW === 0) return "-";
@@ -198,6 +210,19 @@ export function Stocks() {
       setSortDirection("asc");
     }
   };
+  // 원화로 환산 가능한 종목만 더한 평가금액·손익
+  const portfolio = useMemo(() => {
+    let value = 0;
+    let profit = 0;
+    for (const v of valuations.values()) {
+      if (v.marketValueKRW == null || v.profitKRW == null) continue;
+      value += v.marketValueKRW;
+      profit += v.profitKRW;
+    }
+    const cost = value - profit;
+    return { value, profit, pct: cost > 0 ? (profit / cost) * 100 : 0 };
+  }, [valuations]);
+
   if (isError) {
     return (
       <div className="error-alert" role="alert">
@@ -214,6 +239,17 @@ export function Stocks() {
           종목 추가
         </button>
       </header>
+      {!isLoading && !pricesLoading && portfolio.value > 0 && (
+        <p className="page-summary">
+          보유 주식은 지금 <strong>{won(portfolio.value)}</strong>이에요. 산 금액보다{" "}
+          <strong className={toneClass(portfolio.profit)}>
+            {signedWon(portfolio.profit)} ({portfolio.pct > 0 ? "+" : portfolio.pct < 0 ? "−" : ""}
+            {Math.abs(portfolio.pct).toFixed(1)}%)
+          </strong>{" "}
+          {portfolio.profit > 0 ? "올랐어요." : portfolio.profit < 0 ? "내렸어요." : "그대로예요."}
+          <span className="page-summary-note">해외 종목은 오늘 환율로 원화로 바꿔 더했어요.</span>
+        </p>
+      )}
       <Modal
         open={addModalOpen || editingHolding != null}
         onClose={() => {
@@ -243,7 +279,7 @@ export function Stocks() {
           columns={columns}
           data={sortedHoldings}
           getRowKey={(row) => row.id}
-          emptyMessage="등록된 주식이 없습니다. 종목 추가로 보유 종목을 등록하세요."
+          emptyMessage="아직 보유 종목이 없어요. 종목 추가로 등록해 보세요."
           sortKey={sortKey}
           sortDirection={sortDirection}
           onSort={handleSort}
@@ -251,14 +287,14 @@ export function Stocks() {
       )}
 
       {!pricesLoading && missingFxCount > 0 && (
-        <p role="note" style={{ marginTop: "0.5rem", fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
+        <p role="note" className="form-hint">
           해외 종목 {missingFxCount}개는 환율 정보를 받지 못해 원화 합계·비중 계산에서 제외되었습니다.
         </p>
       )}
 
-      <section style={{ marginTop: "2rem" }} aria-label="거래 내역">
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-          <h2 style={{ fontSize: "1.125rem", margin: 0 }}>거래 내역</h2>
+      <section aria-labelledby="stock-tx-title">
+        <header className="section-head">
+          <h2 id="stock-tx-title">거래 내역</h2>
           <button type="button" className="btn-secondary" onClick={() => setTxModalOpen(true)}>
             거래 추가
           </button>
@@ -277,28 +313,32 @@ export function Stocks() {
         ) : (
           <Table<StockTransaction>
             columns={[
-              { key: "occurred_at", header: "날짜", render: (row) => row.occurred_at },
+              { key: "occurred_at", header: "날짜", render: (row) => <span className="cell-muted">{row.occurred_at}</span> },
               { key: "symbol", header: "종목", render: (row) => row.symbol },
               { key: "market", header: "시장", render: (row) => row.market },
               {
                 key: "side",
                 header: "매수/매도",
-                render: (row) => (row.side === "buy" ? "매수" : "매도"),
+                // 국내 관례: 매수 빨강, 매도 파랑
+                render: (row) =>
+                  row.side === "buy" ? <span className="text-trend-up">매수</span> : <span className="text-trend-down">매도</span>,
               },
               {
                 key: "quantity",
                 header: "수량",
+                align: "right",
                 render: (row) => row.quantity.toLocaleString(undefined, { maximumFractionDigits: 2 }),
               },
               {
                 key: "price",
                 header: "단가",
+                align: "right",
                 render: (row) => formatStockMoney(Number(row.price), marketCurrency(row.market)),
               },
               {
                 key: "memo",
                 header: "메모",
-                render: (row) => row.memo ?? "-",
+                render: (row) => row.memo || <span className="cell-muted">-</span>,
               },
               {
                 key: "actions",
@@ -320,7 +360,7 @@ export function Stocks() {
             ]}
             data={transactions}
             getRowKey={(row) => row.id}
-            emptyMessage="등록된 거래 내역이 없습니다."
+            emptyMessage="아직 거래 내역이 없어요. 거래 추가로 매수·매도를 기록해 보세요."
           />
         )}
       </section>

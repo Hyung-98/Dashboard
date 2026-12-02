@@ -3,6 +3,7 @@ import { useExpenses, useIncomes } from "@/api/hooks";
 import { DateRangePicker } from "@/components/ui";
 import { DEFAULT_EXPENSE_FILTERS, DEFAULT_INCOME_FILTERS } from "@/types/filters";
 import { toLocalDateKey } from "@/lib/date";
+import { periodPhrase, signedWon, toneClass, won } from "@/lib/format";
 
 export function Report() {
   const [from, setFrom] = useState(() => {
@@ -39,7 +40,8 @@ export function Report() {
       const name = e.categories?.name ?? "기타";
       byCat[name] = (byCat[name] ?? 0) + Number(e.amount);
     });
-    return Object.entries(byCat).map(([name, value]) => ({ name, value }));
+    return Object.entries(byCat).map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
   }, [expenses]);
 
   const incomeByCategory = useMemo(() => {
@@ -48,7 +50,8 @@ export function Report() {
       const name = i.categories?.name ?? "기타";
       byCat[name] = (byCat[name] ?? 0) + Number(i.amount);
     });
-    return Object.entries(byCat).map(([name, value]) => ({ name, value }));
+    return Object.entries(byCat).map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
   }, [incomes]);
 
   const handlePrint = () => {
@@ -61,9 +64,9 @@ export function Report() {
     <div className="report-page">
       <header className="page-header">
         <h1>리포트</h1>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>기간</span>
+        <div className="page-header-actions">
+          <div className="report-period">
+            <span className="cell-muted">기간</span>
             <DateRangePicker
               from={from}
               to={to}
@@ -81,8 +84,22 @@ export function Report() {
 
       <div className="report-content">
         <h2 className="report-title">기간 요약 ({from} ~ {to})</h2>
+        {!isLoading && (
+          <p className="page-summary" aria-live="polite">
+            {periodPhrase(from, to)} <strong>{won(totalIncome)}</strong>을 받고{" "}
+            <strong>{won(totalExpense)}</strong>을 썼어요.{" "}
+            {netAmount === 0 ? (
+              "남은 돈은 없어요."
+            ) : (
+              <>
+                <strong className={toneClass(netAmount)}>{won(Math.abs(netAmount))}</strong>
+                {netAmount > 0 ? " 남았어요." : " 더 썼어요."}
+              </>
+            )}
+          </p>
+        )}
         {isLoading ? (
-          <p>로딩 중...</p>
+          <p className="table-loading">불러오는 중…</p>
         ) : (
           <>
             <section className="report-summary">
@@ -91,17 +108,16 @@ export function Report() {
                 <tbody>
                   <tr>
                     <td>총 지출</td>
-                    <td>{totalExpense.toLocaleString()}원</td>
+                    <td>{won(totalExpense)}</td>
                   </tr>
                   <tr>
                     <td>총 수입</td>
-                    <td>{totalIncome.toLocaleString()}원</td>
+                    <td>{won(totalIncome)}</td>
                   </tr>
                   <tr>
                     <td>순이익 (수입 - 지출)</td>
-                    <td style={{ color: netAmount >= 0 ? "var(--color-trend-up)" : "var(--color-trend-down)" }}>
-                      {netAmount >= 0 ? "" : "-"}
-                      {Math.abs(netAmount).toLocaleString()}원
+                    <td className={netAmount > 0 ? "text-trend-up" : netAmount < 0 ? "text-trend-down" : undefined}>
+                      {signedWon(netAmount)}
                     </td>
                   </tr>
                 </tbody>
@@ -111,7 +127,7 @@ export function Report() {
             <section className="report-section">
               <h3>지출 카테고리별</h3>
               {expenseByCategory.length === 0 ? (
-                <p>데이터 없음</p>
+                <p className="cell-muted">이 기간에는 기록이 없어요.</p>
               ) : (
                 <table className="report-table">
                   <thead>
@@ -124,7 +140,7 @@ export function Report() {
                     {expenseByCategory.map(({ name, value }) => (
                       <tr key={name}>
                         <td>{name}</td>
-                        <td>{value.toLocaleString()}원</td>
+                        <td>{won(value)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -135,7 +151,7 @@ export function Report() {
             <section className="report-section">
               <h3>수입 카테고리별</h3>
               {incomeByCategory.length === 0 ? (
-                <p>데이터 없음</p>
+                <p className="cell-muted">이 기간에는 기록이 없어요.</p>
               ) : (
                 <table className="report-table">
                   <thead>
@@ -148,7 +164,7 @@ export function Report() {
                     {incomeByCategory.map(({ name, value }) => (
                       <tr key={name}>
                         <td>{name}</td>
-                        <td>{value.toLocaleString()}원</td>
+                        <td>{won(value)}</td>
                       </tr>
                     ))}
                   </tbody>

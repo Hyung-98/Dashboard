@@ -43,11 +43,4 @@ export function getLedgerPalette(isDark: boolean): LedgerPalette {
   return isDark ? dark : light;
 }
 
-export function won(value: number): string {
-  return `${Math.round(value).toLocaleString("ko-KR")}원`;
-}
-
-export function signedWon(value: number): string {
-  if (value === 0) return won(0);
-  return `${value > 0 ? "+" : "−"}${won(Math.abs(value))}`;
-}
+export { won, signedWon } from "@/lib/format";

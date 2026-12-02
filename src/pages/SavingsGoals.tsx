@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSavingsGoals, useDeleteSavingsGoal } from "@/api/hooks";
 import type { SavingsGoal } from "@/api/savingsGoals";
-import { Table, TableSkeleton, Modal } from "@/components/ui";
+import { Table, TableSkeleton, Modal, Meter } from "@/components/ui";
+import { won } from "@/lib/format";
 import { SavingsGoalForm } from "@/components/forms";
 import type { Column } from "@/components/ui";
 
@@ -25,25 +26,27 @@ export function SavingsGoals() {
     {
       key: "target_amount",
       header: "목표 금액",
-      render: (row) => `${Number(row.target_amount).toLocaleString()}원`,
+      align: "right",
+      render: (row) => won(Number(row.target_amount)),
     },
     {
       key: "current_amount",
-      header: "현재 금액",
-      render: (row) => `${Number(row.current_amount).toLocaleString()}원`,
+      header: "모은 금액",
+      align: "right",
+      render: (row) => won(Number(row.current_amount)),
     },
     {
       key: "progress",
       header: "진행률",
       render: (row) => {
         const pct = progressPercent(Number(row.current_amount), Number(row.target_amount));
-        return `${pct}%`;
+        return <Meter percent={pct} label={`${row.name} 달성률`} />;
       },
     },
     {
       key: "target_date",
       header: "목표일",
-      render: (row) => row.target_date ?? "-",
+      render: (row) => <span className="cell-muted">{row.target_date ?? "-"}</span>,
     },
     {
       key: "actions",
@@ -67,6 +70,12 @@ export function SavingsGoals() {
     },
   ];
 
+  const summary = useMemo(() => {
+    const saved = goals.reduce((s, g) => s + Number(g.current_amount), 0);
+    const done = goals.filter((g) => Number(g.target_amount) > 0 && Number(g.current_amount) >= Number(g.target_amount)).length;
+    return { saved, done, count: goals.length };
+  }, [goals]);
+
   if (isError) {
     return (
       <div className="error-alert" role="alert">
@@ -83,6 +92,17 @@ export function SavingsGoals() {
           목표 추가
         </button>
       </header>
+      {!isLoading && summary.count > 0 && (
+        <p className="page-summary">
+          목표 <strong>{summary.count}개</strong>에 모두 <strong>{won(summary.saved)}</strong>을 모았어요.
+          {summary.done > 0 && (
+            <>
+              {" "}
+              그중 <strong>{summary.done}개</strong>는 목표를 채웠어요.
+            </>
+          )}
+        </p>
+      )}
       <Modal
         open={addModalOpen || editingGoal != null}
         onClose={() => {
@@ -107,7 +127,7 @@ export function SavingsGoals() {
           columns={columns}
           data={goals}
           getRowKey={(row) => row.id}
-          emptyMessage="등록된 저축 목표가 없습니다."
+          emptyMessage="아직 저축 목표가 없어요. 목표 추가로 모을 금액과 날짜를 정해 보세요."
         />
       )}
     </div>

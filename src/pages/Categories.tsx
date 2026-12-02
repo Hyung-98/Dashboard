@@ -27,7 +27,7 @@ export function Categories() {
     {
       key: "type",
       header: "유형",
-      render: (row) => typeLabels[row.type] ?? row.type,
+      render: (row) => <span className={`type-tag type-${row.type}`}>{typeLabels[row.type] ?? row.type}</span>,
     },
     {
       key: "actions",
@@ -92,7 +92,7 @@ export function Categories() {
           columns={columns}
           data={categories}
           getRowKey={(row) => row.id}
-          emptyMessage="등록된 카테고리가 없습니다. 추가 버튼 또는 시드로 기본 카테고리를 넣을 수 있습니다."
+          emptyMessage="아직 카테고리가 없어요. 카테고리 추가로 지출·수입·자산 분류를 만들어 보세요."
         />
       )}
     </div>

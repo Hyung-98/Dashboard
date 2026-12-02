@@ -16,13 +16,13 @@ export function AccountSection() {
   if (!user) return null;
 
   return (
-    <section className="settings-section" style={{ marginBottom: "1.5rem" }}>
-      <h2 style={{ fontSize: "1rem", marginBottom: "0.75rem" }}>계정</h2>
+    <section className="settings-section">
+      <h2>계정</h2>
       {user.is_anonymous ? (
         <LinkEmailForm pendingEmail={user.new_email ?? null} />
       ) : (
         <>
-          <p style={{ marginBottom: "0.75rem" }}>
+          <p className="settings-lede">
             로그인 이메일: <strong>{user.email}</strong>
           </p>
           <PasswordForm />
@@ -61,7 +61,7 @@ function LinkEmailForm({ pendingEmail }: { pendingEmail: string | null }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <p style={{ marginBottom: "0.75rem" }}>
+      <p className="settings-lede">
         지금은 <strong>체험 계정</strong>입니다. 로그아웃하거나 브라우저 데이터를 지우면 입력한 내용에 다시 접근할 수
         없습니다. 이메일을 연결하면 지금까지의 데이터를 그대로 유지한 채 정식 계정으로 전환됩니다.
       </p>

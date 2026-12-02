@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAssets, useDeleteAsset } from "@/api/hooks";
 import { Table, TableSkeleton, Modal } from "@/components/ui";
 import { AssetForm } from "@/components/forms";
 import type { Column } from "@/components/ui";
 import type { AssetWithCategory } from "@/types/domain";
+import { won } from "@/lib/format";
 
 export function Assets() {
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -25,12 +26,13 @@ export function Assets() {
     {
       key: "amount",
       header: "금액",
-      render: (row) => row.amount.toLocaleString() + "원",
+      align: "right",
+      render: (row) => won(Number(row.amount)),
     },
     {
       key: "updated_at",
       header: "갱신일",
-      render: (row) => row.updated_at,
+      render: (row) => <span className="cell-muted">{row.updated_at}</span>,
     },
     {
       key: "actions",
@@ -54,6 +56,17 @@ export function Assets() {
     },
   ];
 
+  const summary = useMemo(() => {
+    const total = assets.reduce((sum, a) => sum + Number(a.amount), 0);
+    const byCat = new Map<string, number>();
+    for (const a of assets) {
+      const name = a.categories?.name ?? "기타";
+      byCat.set(name, (byCat.get(name) ?? 0) + Number(a.amount));
+    }
+    const top = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { total, top, count: assets.length };
+  }, [assets]);
+
   if (isError) {
     return (
       <div className="error-alert" role="alert">
@@ -70,6 +83,18 @@ export function Assets() {
           자산 추가
         </button>
       </header>
+      {!isLoading && summary.count > 0 && (
+        <p className="page-summary">
+          자산은 모두 <strong>{won(summary.total)}</strong>이에요.
+          {summary.top && summary.total > 0 && (
+            <>
+              {" "}
+              가장 큰 비중은 {summary.top[0]}(<strong>{Math.round((summary.top[1] / summary.total) * 100)}%</strong>)이에요.
+            </>
+          )}
+          <span className="page-summary-note">주식 평가금액은 주식 화면에서 따로 보여 드려요.</span>
+        </p>
+      )}
       <Modal
         open={addModalOpen || editingAsset != null}
         onClose={() => {
@@ -94,7 +119,7 @@ export function Assets() {
           columns={columns}
           data={assets}
           getRowKey={(row) => row.id}
-          emptyMessage="등록된 자산이 없습니다."
+          emptyMessage="아직 자산이 없어요. 예금·적금·보증금 같은 자산을 추가해 보세요."
         />
       )}
     </div>
