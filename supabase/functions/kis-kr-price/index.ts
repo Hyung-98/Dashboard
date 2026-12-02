@@ -398,6 +398,24 @@ async function fetchOverseasPrice(
   return { price: priceUSD, exchangeRate };
 }
 
+/**
+ * 요청자가 로그인한 사용자(익명 로그인 포함)인지 확인한다.
+ * verify_jwt는 공개 anon 키로 만든 JWT도 통과시키므로, 실제 사용자 세션인지 Auth 서버에 한 번 더 확인한다.
+ */
+async function isSignedInUser(req: Request): Promise<boolean> {
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!jwt) return false;
+  try {
+    const auth = (getSupabase() as unknown as {
+      auth: { getUser: (jwt: string) => Promise<{ data: { user: { id: string } | null }; error: unknown }> };
+    }).auth;
+    const { data, error } = await auth.getUser(jwt);
+    return !error && !!data.user?.id;
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -405,6 +423,10 @@ Deno.serve(async (req) => {
 
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  if (!(await isSignedInUser(req))) {
+    return jsonResponse({ error: "Unauthorized: sign-in required" }, 401);
   }
 
   try {

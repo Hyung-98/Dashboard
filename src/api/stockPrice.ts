@@ -100,11 +100,22 @@ export async function getCurrentPrices(
   const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/kis-kr-price`;
 
   try {
+    // Edge Function은 로그인한 사용자 세션만 허용한다 (공개 anon 키로는 호출 불가).
+    // 순수 계산 함수(parsePriceResponse 등)를 쓰는 테스트가 Supabase 클라이언트를 로드하지 않도록 지연 import.
+    const { supabase } = await import("@/lib/supabase");
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      return failAll();
+    }
+
     const res = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({
         items: items.map((i) => ({

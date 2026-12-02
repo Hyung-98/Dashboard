@@ -299,12 +299,7 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: {
-      check_email_exists: {
-        Args: { check_email: string };
-        Returns: boolean;
-      };
-    };
+    Functions: Record<string, never>;
     Enums: Record<string, never>;
   };
 }
