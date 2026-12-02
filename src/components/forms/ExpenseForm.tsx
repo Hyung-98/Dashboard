@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { nextOccurrence } from "@/lib/recurrence";
+import { resolveNextOccurrence, todayInSeoul } from "@/lib/recurrence";
 import { useCategories, useCreateExpense, useUpdateExpense, useBudgets } from "@/api/hooks";
 import { Select, type SelectOption } from "@/components/ui";
 import type { ExpenseWithCategory } from "@/types/domain";
@@ -58,7 +58,18 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
     }
 
     const freq = recurrenceFrequency === "none" ? null : recurrenceFrequency;
-    const nextOcc = nextOccurrence(occurredAt, freq, recurrenceInterval);
+    const nextOcc = resolveNextOccurrence(
+      { occurred_at: occurredAt, recurrence_frequency: freq, recurrence_interval: recurrenceInterval },
+      isEdit && initialData
+        ? {
+            occurred_at: initialData.occurred_at,
+            recurrence_frequency: (initialData.recurrence_frequency as "weekly" | "monthly" | null) ?? null,
+            recurrence_interval: initialData.recurrence_interval ?? 1,
+            next_occurrence: initialData.next_occurrence ?? null,
+          }
+        : null,
+      todayInSeoul()
+    );
 
     try {
       if (isEdit && initialData?.id) {
@@ -199,7 +210,7 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
               {recurrenceFrequency === "weekly" ? "주마다" : "개월마다"}
             </span>
             <p className="form-hint" style={{ marginTop: 4, fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-              다음 발생일이 되면 같은 지출이 자동으로 추가됩니다. 말일(31일 등)은 그 달의 마지막 날로 맞춥니다.
+              다음 발생일이 되면 같은 지출이 자동으로 추가됩니다. 말일(31일 등)은 그 달의 마지막 날로 맞춥니다. 수정할 때 날짜·주기를 바꾸면 오늘 이후부터 새 일정으로 추가됩니다.
             </p>
           </div>
         )}

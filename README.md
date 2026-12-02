@@ -219,6 +219,7 @@ KR 종목 현재가를 사용하려면 [한국투자증권 KIS API](https://apip
 | `20261202063606_cleanup_inactive_anonymous_users.sql` | 30일 넘게 활동 없는 체험 계정을 매일 03:17(KST) 삭제 (pg_cron) |
 | `20261202065450_perf_rls_initplan_and_fk_indexes.sql` | RLS `auth.uid()` 평가 최적화, 외래키 인덱스 추가 (동작 변화 없음) |
 | `20261202065546_process_recurring_transactions.sql` | 반복 지출·수입을 매일 00:05(KST) 자동 생성 (pg_cron) |
+| `20261202070824_recurring_legacy_dates_and_budget_period.sql` | 반복 자동 생성 보완: 이전에 저장된 월말 다음 발생일 보정, 생성 항목을 해당 기간 예산에 연결 |
 
 파일명의 버전은 운영 프로젝트(`supabase_migrations.schema_migrations`)에 기록된 버전과 같습니다. 새 마이그레이션은 `npx supabase migration new <이름>`으로 만들거나, MCP·대시보드로 적용했다면 기록된 버전으로 파일명을 맞춰 주세요.
 
