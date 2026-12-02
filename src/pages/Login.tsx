@@ -4,6 +4,7 @@ import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { ANONYMOUS_SIGNIN_SERVER_ERROR_MESSAGE, getAuthErrorMessage } from "@/lib/authErrors";
 import { supabase, getAuthRedirectError, clearAuthRedirectError } from "@/lib/supabase";
 import { validatePasswordStrength } from "@/lib/passwordPolicy";
+import { getAuthRedirectUrl } from "@/lib/authRedirect";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -133,10 +134,7 @@ export function Login() {
 
     setLoading(true);
     try {
-      // 이메일 링크가 접속 가능한 URL로 가도록 함 (localhost는 다른 기기/서버 꺼짐 시 연결 불가)
-      // HashRouter의 #/ 를 포함하면 Supabase가 #access_token=... 을 붙일 때
-      // #/#access_token=... 이 되어 토큰 파싱 실패. 해시 없이 origin만 사용.
-      const redirectTo = (import.meta.env.VITE_APP_URL || window.location.origin).replace(/\/$/, "");
+      const redirectTo = getAuthRedirectUrl();
 
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
         redirectTo,

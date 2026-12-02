@@ -13,3 +13,7 @@ content_path = "./supabase/templates/confirmation.html"
 [auth.email.template.recovery]
 subject = "[MyMoneyBoard] 비밀번호 재설정 안내"
 content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "[MyMoneyBoard] 이메일 연결을 확인해 주세요"
+content_path = "./supabase/templates/email_change.html"

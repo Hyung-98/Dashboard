@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { useCategories, useSeedDefaultCategories } from "@/api/hooks";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useAuthUser } from "@/hooks/useAuthUser";
 import Lottie from "lottie-react";
 
 import ReactLogo from "@/assets/lottie/ReactLogo.json";
@@ -178,6 +179,7 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const [navOpen, setNavOpen] = useState(false);
+  const user = useAuthUser();
   const { data: categories = [], isSuccess: categoriesLoaded } = useCategories();
   const seedCategories = useSeedDefaultCategories();
   const hasTriedSeed = useRef(false);
@@ -265,6 +267,11 @@ export function Layout({ children }: LayoutProps) {
         <header className="app-header">
           {/* <h2 className="app-header-title">{getPageTitle(location.pathname)}</h2> */}
           <div className="app-header-actions">
+            {user?.is_anonymous && (
+              <Link to="/settings" className="trial-badge" title="이메일을 연결하면 데이터를 유지한 채 정식 계정으로 전환됩니다">
+                체험 계정 · 정식 계정으로 전환
+              </Link>
+            )}
             <button
               type="button"
               className={`theme-toggle ${theme === "light" ? "active" : ""}`}
