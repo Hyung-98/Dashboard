@@ -50,6 +50,17 @@
 
   --color-active: #e6f1ff;
   --color-active-secondary: #b6d6ff;
+
+  /* Dashboard ledger (통장) tokens — plus = 인주 red, minus = 청 blue (국내 금융 관례) */
+  --font-ledger: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --ledger-paper: #e9efe6;
+  --ledger-rule: #cbd6c9;
+  --ledger-ink: #1e2b2f;
+  --ledger-ink-soft: #56676a;
+  --ledger-plus: #b8362a;
+  --ledger-minus: #2b5a9e;
+  --ledger-neutral: #3e5a5e;
+  --ledger-track: #e3e9e1;
 }
 
 /* Dark theme */
@@ -69,6 +80,15 @@
 
   --color-active: #ffffff;
   --color-active-secondary: #e5e7eb;
+
+  --ledger-paper: #1a2426;
+  --ledger-rule: #2e3d3f;
+  --ledger-ink: #e3ebe3;
+  --ledger-ink-soft: #98a8a6;
+  --ledger-plus: #e06a5a;
+  --ledger-minus: #6e98de;
+  --ledger-neutral: #8fb3b0;
+  --ledger-track: #2a3638;
 }
 
 /* ========== Mobile: smaller typography ========== */
@@ -85,15 +105,6 @@
   }
   .page-header h1 {
     font-size: 1.125rem;
-  }
-  .dashboard-kpi-card .kpi-value {
-    font-size: clamp(1rem, 3vw, 17px);
-  }
-  .dashboard-kpi-card .kpi-trend {
-    font-size: 11px;
-  }
-  .dashboard-chart-card .chart-title {
-    font-size: 13px;
   }
   .table-theme th,
   .table-theme td {
@@ -486,115 +497,6 @@ a:hover {
   color: var(--color-text);
 }
 
-/* ========== Dashboard KPI cards (reference style) ========== */
-.dashboard-kpi-card {
-  padding: 1.25rem;
-  background: var(--color-card-bg);
-  border-radius: 12px;
-  box-shadow: var(--color-card-shadow);
-  border: 1px solid var(--color-border);
-  transition: box-shadow 0.2s;
-}
-
-.dashboard-kpi-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="dark"] .dashboard-kpi-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
-
-.dashboard-kpi-card .kpi-label {
-  font-size: var(--text-14);
-  color: var(--color-text-secondary);
-  margin-bottom: 0.25rem;
-}
-
-.dashboard-kpi-card .kpi-value {
-  font-size: clamp(1.25rem, 3vw, var(--text-20));
-  font-weight: var(--font-semibold);
-  color: var(--color-text);
-}
-
-.dashboard-kpi-card .kpi-trend {
-  font-size: 12px;
-  margin-top: 0.25rem;
-}
-
-.dashboard-kpi-card .kpi-trend.up {
-  color: var(--color-trend-up);
-}
-
-.dashboard-kpi-card .kpi-trend.down {
-  color: var(--color-trend-down);
-}
-
-.dashboard-kpi-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-}
-.dashboard-widget-hide-btn {
-  margin-top: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  cursor: pointer;
-  align-self: flex-start;
-}
-.dashboard-widget-hide-btn:hover {
-  color: var(--color-text);
-  border-color: var(--color-text-secondary);
-}
-
-.dashboard-chart-card {
-  padding: 1.25rem;
-  background: var(--color-card-bg);
-  border-radius: 12px;
-  box-shadow: var(--color-card-shadow);
-  border: 1px solid var(--color-border);
-}
-
-.dashboard-chart-card .chart-title {
-  margin: 0 0 1rem;
-  font-size: var(--text-16);
-  font-weight: var(--font-semibold);
-  color: var(--color-text);
-}
-
-.dashboard-hidden-widgets {
-  margin-top: 1.5rem;
-  padding: 1rem;
-  background: var(--color-bg-secondary);
-  border-radius: 8px;
-  border: 1px solid var(--color-border);
-}
-.dashboard-hidden-widget-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  background: var(--color-card-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 0.875rem;
-}
-.dashboard-widget-show-btn {
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
-  color: var(--color-accent-blue);
-  background: transparent;
-  border: 1px solid var(--color-accent-blue);
-  border-radius: 4px;
-  cursor: pointer;
-}
-.dashboard-widget-show-btn:hover {
-  background: color-mix(in srgb, var(--color-accent-blue) 15%, transparent);
-}
-
 /* ========== Table ========== */
 .table-wrap {
   position: relative;
@@ -604,43 +506,6 @@ a:hover {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-}
-
-/* ========== Dashboard grids ========== */
-.dashboard-summary-grid {
-  display: grid;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-}
-@media (min-width: 768px) {
-  .dashboard-summary-grid {
-    gap: 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  }
-}
-@media (min-width: 1024px) {
-  .dashboard-summary-grid {
-    gap: 16px;
-  }
-}
-
-.dashboard-chart-grid {
-  display: grid;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  grid-template-columns: 1fr;
-}
-@media (min-width: 768px) {
-  .dashboard-chart-grid {
-    gap: 1.25rem;
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-@media (min-width: 1024px) {
-  .dashboard-chart-grid {
-    gap: 24px;
-  }
 }
 
 .filter-row {
@@ -1048,25 +913,6 @@ select.input-text {
   border-radius: 8px;
 }
 
-.budget-overrun-alert {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-  padding: 0.75rem 1rem;
-  color: var(--color-trend-down);
-  background: color-mix(in srgb, var(--color-trend-down) 12%, transparent);
-  border: 1px solid var(--color-trend-down);
-  border-radius: 8px;
-}
-.budget-overrun-alert a {
-  color: var(--color-accent-blue);
-  text-decoration: underline;
-}
-.budget-overrun-alert a:hover {
-  text-decoration: none;
-}
-
 .text-trend-up {
   color: var(--color-trend-up);
 }
@@ -1332,5 +1178,586 @@ select.input-text {
   }
   .report-content {
     max-width: none;
+  }
+}
+
+/* ========== Dashboard: 통장 한 장 ========== */
+.dashboard {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.dashboard,
+.dashboard-summary-grid,
+.month-ledger-totals dd,
+.goal-rows,
+.budget-rows {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero — the passbook page. The one loud element on the screen. */
+.month-ledger {
+  --rule-step: 1.75em;
+  position: relative;
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3.5vw, 2.75rem) clamp(1rem, 2.5vw, 1.75rem);
+  background: var(--ledger-paper);
+  color: var(--ledger-ink);
+  border-radius: 6px;
+  margin-bottom: 2rem;
+}
+
+.month-ledger-loading {
+  min-height: 320px;
+}
+
+.month-ledger-date {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  color: var(--ledger-ink-soft);
+}
+
+.month-ledger-sentence {
+  max-width: 30em;
+  margin: 0;
+  font-family: var(--font-ledger);
+  font-size: clamp(1.375rem, 3.1vw, 2.25rem);
+  font-weight: 400;
+  line-height: var(--rule-step);
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  background-image: linear-gradient(to bottom, transparent calc(var(--rule-step) - 1px), var(--ledger-rule) calc(var(--rule-step) - 1px));
+  background-size: 100% var(--rule-step);
+}
+
+.month-ledger-sentence strong {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.month-ledger-sentence strong.is-minus {
+  color: var(--ledger-minus);
+}
+
+.month-ledger-note {
+  max-width: 44em;
+  margin: 0.875rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--ledger-ink-soft);
+}
+
+.month-ledger-note a {
+  color: var(--ledger-ink);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.month-ledger-chart {
+  margin-top: 1.25rem;
+}
+
+.month-ledger-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--ledger-ink-soft);
+}
+
+.month-ledger-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.month-ledger-legend .swatch-line {
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.month-ledger-legend .swatch-dash {
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed;
+}
+
+.month-ledger-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0.75rem 0 0;
+  border-top: 1px solid var(--ledger-rule);
+}
+
+.month-ledger-totals > div {
+  padding: 0.75rem 0 0;
+}
+
+.month-ledger-totals > div + div {
+  padding-left: 1rem;
+  border-left: 1px solid var(--ledger-rule);
+}
+
+.month-ledger-totals dt {
+  font-size: 0.8125rem;
+  color: var(--ledger-ink-soft);
+}
+
+.month-ledger-totals dd {
+  margin: 0.125rem 0 0;
+  font-size: clamp(0.9375rem, 1.8vw, 1.125rem);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.is-plus {
+  color: var(--ledger-plus);
+}
+.is-minus {
+  color: var(--ledger-minus);
+}
+
+/* Sections below the hero stay quiet. */
+.dashboard-section {
+  margin-bottom: 2rem;
+}
+
+.dashboard-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.dashboard-section-head h2 {
+  margin: 0;
+  font-family: var(--font-ledger);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.dashboard-section-head a {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  text-underline-offset: 3px;
+}
+
+.dashboard-section-head a:hover {
+  color: var(--color-text);
+}
+
+.dashboard-section-hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+/* Savings goals — rows, not cards */
+.goal-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.goal-rows li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) minmax(4rem, 1fr) 3rem auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.goal-rows li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.goal-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-track,
+.budget-row-track {
+  height: 6px;
+  background: var(--ledger-track);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.goal-fill {
+  height: 100%;
+  background: var(--ledger-neutral);
+  border-radius: 3px;
+}
+
+.goal-pct {
+  text-align: right;
+  font-weight: 600;
+}
+
+.goal-figures,
+.budget-row-figures {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.goal-of,
+.budget-row-of {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 600px) {
+  .goal-rows li {
+    grid-template-columns: 1fr auto;
+    gap: 0.375rem 0.75rem;
+  }
+  .goal-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .goal-figures {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
+
+/* Summary — ledger rows in a grid */
+.dashboard-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.dashboard-kpi-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  background: var(--color-card-bg);
+  /* rule between neighbours in both directions */
+  box-shadow: 1px 0 0 var(--color-border), 0 1px 0 var(--color-border);
+  cursor: grab;
+  touch-action: manipulation;
+}
+
+.dashboard-kpi-card .ledger-drag-handle {
+  grid-row: 1 / 3;
+}
+
+.dashboard-kpi-card .kpi-label {
+  grid-column: 2;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+@media (min-width: 768px) {
+  .dashboard-summary-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+
+.dashboard-kpi-card .kpi-value {
+  grid-column: 2;
+  font-size: clamp(1rem, 2.4vw, 1.25rem);
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.dashboard-kpi-card .kpi-value.is-plus {
+  color: var(--ledger-plus);
+}
+.dashboard-kpi-card .kpi-value.is-minus {
+  color: var(--ledger-minus);
+}
+
+.dashboard-kpi-card .dashboard-widget-hide-btn {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+.dashboard-kpi-card.is-dragging,
+.dashboard-chart-card.is-dragging {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: 0 0 0 2px var(--ledger-minus);
+}
+
+.ledger-drag-handle {
+  fill: var(--color-text-secondary);
+  opacity: 0.55;
+}
+
+.dashboard-widget-hide-btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.dashboard-kpi-card:hover .dashboard-widget-hide-btn,
+.dashboard-chart-card:hover .dashboard-widget-hide-btn,
+.dashboard-widget-hide-btn:focus-visible {
+  opacity: 1;
+}
+
+.dashboard-widget-hide-btn:hover {
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+@media (hover: none) {
+  .dashboard-widget-hide-btn {
+    opacity: 1;
+  }
+}
+
+.dashboard-kpi-card:focus-visible,
+.dashboard-chart-card:focus-visible,
+.dashboard-widget-hide-btn:focus-visible,
+.dashboard-widget-show-btn:focus-visible,
+.month-ledger a:focus-visible,
+.dashboard-section-head a:focus-visible {
+  outline: 2px solid var(--ledger-minus);
+  outline-offset: 2px;
+}
+
+/* Charts */
+.dashboard-chart-controls {
+  align-items: center;
+}
+
+.dashboard-chart-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.dashboard-filter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.dashboard-chart-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 900px) {
+  .dashboard-chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+.dashboard-chart-card {
+  min-width: 0;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.dashboard-chart-card[aria-roledescription="sortable"] {
+  cursor: grab;
+}
+
+.dashboard-chart-card > .chart-title {
+  margin-bottom: 1rem;
+}
+
+.dashboard-chart-card .chart-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.75rem;
+}
+
+.dashboard-chart-card .chart-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.dashboard-chart-card .dashboard-widget-hide-btn {
+  margin-left: auto;
+}
+
+.dashboard-chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 200px;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.dashboard-chart-empty a {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* Budget vs spent — one meter per budget */
+.budget-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.budget-row-name {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.budget-row-fill {
+  height: 100%;
+  background: var(--ledger-neutral);
+  border-radius: 3px;
+}
+
+.budget-rows .is-over .budget-row-fill {
+  background: var(--ledger-minus);
+}
+
+.budget-row-status {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.budget-rows .is-over .budget-row-status {
+  color: var(--ledger-minus);
+  font-weight: 600;
+}
+
+/* Hidden widgets */
+.dashboard-hidden-widgets {
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.dashboard-hidden-widgets h3 {
+  margin: 0 0 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.dashboard-hidden-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dashboard-widget-show-btn {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border: 1px dashed var(--color-text-secondary);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.dashboard-widget-show-btn:hover {
+  border-style: solid;
+}
+
+/* Budget overrun notice */
+.budget-overrun-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.625rem 1rem;
+  color: var(--ledger-minus);
+  font-weight: 600;
+  background: var(--color-card-bg);
+  border: 1px solid var(--ledger-minus);
+  border-radius: 6px;
+}
+
+.budget-overrun-alert a {
+  color: inherit;
+  font-weight: 400;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .month-ledger-totals > div + div {
+    padding-left: 0.625rem;
+  }
+  .dashboard-kpi-card {
+    grid-template-columns: 1fr auto;
+    padding: 0.75rem;
+  }
+  .dashboard-kpi-card .ledger-drag-handle {
+    display: none;
+  }
+  .dashboard-kpi-card .kpi-label,
+  .dashboard-kpi-card .kpi-value {
+    grid-column: 1;
+  }
+  .dashboard-kpi-card .dashboard-widget-hide-btn {
+    grid-column: 2;
+  }
+  .dashboard-chart-filters,
+  .dashboard-filter {
+    width: 100%;
+  }
+  .dashboard-filter {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-widget-hide-btn {
+    transition: none;
   }
 }
