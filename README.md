@@ -209,8 +209,9 @@ KR 종목 현재가를 사용하려면 [한국투자증권 KIS API](https://apip
 | `20260211161500_portfolio_targets.sql`            | portfolio_targets (포트폴리오 목표 비중) |
 | `20260212161300_fix_categories_rls.sql`           | categories RLS 정책 수정              |
 | `20260212161700_add_exchange_column.sql`          | stock_holdings exchange 컬럼 추가     |
+| `20261202012855_security_fixes.sql`               | categories 사용자별 전환(user_id·RLS), KIS 토큰 함수 실행 권한 회수 |
 
-**테이블**: categories(카테고리), expenses(지출), budgets(예산), assets(자산), incomes(수입), stock_holdings(주식 보유), savings_goals(저축 목표), stock_transactions(주식 거래), portfolio_targets(포트폴리오 목표 비중).
+**테이블**: categories(카테고리, 사용자별), expenses(지출), budgets(예산), assets(자산), incomes(수입), stock_holdings(주식 보유), savings_goals(저축 목표), stock_transactions(주식 거래), portfolio_targets(포트폴리오 목표 비중).
 RLS로 `auth.uid()` = `user_id` 기준 사용자별 데이터 격리.
 
 ### 마이그레이션 적용

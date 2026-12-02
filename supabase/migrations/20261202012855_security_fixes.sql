@@ -16,7 +16,7 @@ ALTER TABLE categories DROP CONSTRAINT IF EXISTS categories_name_type_key;
 
 -- 카테고리를 쓰는 데이터가 있는 사용자마다 공용 카테고리 전체를 복사한다.
 -- (데이터가 없는 사용자는 앱이 처음 화면을 열 때 기본 카테고리를 자동으로 만든다)
-CREATE TEMP TABLE category_owner_map ON COMMIT DROP AS
+CREATE TEMP TABLE category_owner_map AS
 WITH owners AS (
   SELECT user_id FROM expenses WHERE user_id IS NOT NULL
   UNION SELECT user_id FROM incomes WHERE user_id IS NOT NULL
@@ -47,7 +47,9 @@ UPDATE assets t SET category_id = m.new_id
 FROM category_owner_map m WHERE t.user_id = m.user_id AND t.category_id = m.old_id;
 
 -- 소유자가 없는 기존 공용 카테고리 삭제.
--- user_id가 NULL인 지출·수입·예산은 RLS 때문에 이미 아무도 볼 수 없는 고아 데이터이며 여기서 함께 정리된다.
+-- (user_id가 NULL인 지출·수입·예산이 있으면 CASCADE로 함께 지워진다. 적용 시점 운영 DB에는 0건이었음)
+DROP TABLE category_owner_map;
+
 DELETE FROM categories WHERE user_id IS NULL;
 
 ALTER TABLE categories
