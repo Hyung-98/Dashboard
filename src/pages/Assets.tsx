@@ -17,7 +17,7 @@ import {
   type AssetTab,
 } from "@/lib/assetBalance";
 import { monthDayLabel } from "@/lib/cardCycle";
-import { totalMarketValueKRW } from "@/lib/stockValuation";
+import { totalMarketValueKRW, unvaluedHoldingCount } from "@/lib/stockValuation";
 import { Stocks } from "@/pages/Stocks";
 
 /** 음수는 −1,000원처럼 */
@@ -53,7 +53,7 @@ export function Assets() {
   const [reconcilingAsset, setReconcilingAsset] = useState<AssetWithCategory | null>(null);
   const { data: assets = [], isLoading, isError, error } = useAssets();
   const { data: balanceRows = [] } = useAssetBalances();
-  const { data: holdings = [] } = useStockHoldings();
+  const { data: holdings = [], isLoading: holdingsLoading } = useStockHoldings();
   const { data: quotes = {}, isLoading: pricesLoading } = useStockPrices(holdings);
   const deleteAsset = useDeleteAsset();
 
@@ -64,7 +64,12 @@ export function Assets() {
   );
   const stockValue = useMemo(() => totalMarketValueKRW(holdings, quotes), [holdings, quotes]);
   const summary = useMemo(() => moneySummary(assets, balances, stockValue), [assets, balances, stockValue]);
-  const stockPending = holdings.length > 0 && pricesLoading;
+  // 보유 주식이나 시세를 불러오는 중이면 순자산을 아직 보여 주지 않는다 (주식이 빠진 값이 완성된 값처럼 보이지 않게)
+  const stockPending = holdingsLoading || (holdings.length > 0 && pricesLoading);
+  const unvaluedCount = useMemo(
+    () => (stockPending ? 0 : unvaluedHoldingCount(holdings, quotes)),
+    [stockPending, holdings, quotes]
+  );
 
   // 계좌·카드가 없는 사용자는 기존 화면과 같은 '기타' 탭이 먼저 열린다
   const paramTab = searchParams.get("tab");
@@ -201,6 +206,11 @@ export function Assets() {
               {" "}
               모은 돈 <strong>{won(summary.saved)}</strong>이에요.
             </>
+          )}
+          {!stockPending && unvaluedCount > 0 && (
+            <span className="page-summary-note tag-warning">
+              시세를 불러오지 못한 주식 {unvaluedCount}종목은 빼고 계산했어요.
+            </span>
           )}
           {summary.stock > 0 && !stockPending && (
             <span className="page-summary-note">주식 평가금액 {won(summary.stock)}을 포함했어요.</span>

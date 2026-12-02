@@ -29,7 +29,7 @@ import {
   useSavingsGoals,
 } from "@/api/hooks";
 import { assetCompositionByCategory, assetKindOf, balanceMap, goalProgress, moneySummary } from "@/lib/assetBalance";
-import { totalMarketValueKRW } from "@/lib/stockValuation";
+import { totalMarketValueKRW, unvaluedHoldingCount } from "@/lib/stockValuation";
 import { useTheme } from "@/contexts/ThemeContext";
 import { CardSkeleton, DateRangePicker, Select, type SelectOption } from "@/components/ui";
 import { getBudgetAlertEnabled, getDefaultChartPeriod } from "@/lib/settings";
@@ -558,7 +558,12 @@ export function Dashboard() {
     () => moneySummary(assets, assetBalances, totalStockValue),
     [assets, assetBalances, totalStockValue]
   );
-  const stockPending = pricesLoading && holdings.length > 0;
+  // 보유 주식이나 시세를 불러오는 중이면 순자산을 아직 보여 주지 않는다
+  const stockPending = holdingsLoading || (pricesLoading && holdings.length > 0);
+  const unvaluedCount = useMemo(
+    () => (stockPending ? 0 : unvaluedHoldingCount(holdings, quotes)),
+    [stockPending, holdings, quotes]
+  );
   const netAmount = totalIncome - totalExpense;
 
   // 이번 달에 해당하는 월 예산만 더한다 (연 예산·지난달 예산 제외)
@@ -587,7 +592,12 @@ export function Dashboard() {
             value = won(totalIncome);
             break;
           case "asset":
-            value = stockPending ? "시세 불러오는 중" : won(money.net);
+            // 시세를 못 불러온 종목이 있으면 빠진 값임을 표시한다
+            value = stockPending
+              ? "시세 불러오는 중"
+              : unvaluedCount > 0
+                ? `${won(money.net)} (주식 ${unvaluedCount}종목 제외)`
+                : won(money.net);
             break;
           case "spendable":
             value = won(money.spendable);
@@ -605,7 +615,7 @@ export function Dashboard() {
         }
         return { id, label, value, tone };
       }),
-    [summaryOrder, totalExpense, totalBudget, totalIncome, money, totalStockValue, netAmount, pricesLoading, holdings.length, stockPending]
+    [summaryOrder, totalExpense, totalBudget, totalIncome, money, totalStockValue, netAmount, pricesLoading, holdings.length, stockPending, unvaluedCount]
   );
 
   const summarySortableIds = useMemo(
