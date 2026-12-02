@@ -1,11 +1,35 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+import { parseAuthRedirectError } from "@/lib/authRedirect";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!url || !anonKey) {
   throw new Error("Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY");
+}
+
+/**
+ * 만료·재사용된 이메일 링크로 돌아온 경우(#error=...) 메시지를 보관하고 URL에서 지운다.
+ * 지우지 않으면 HashRouter가 "#error=..."를 경로로 해석하고, 사용자는 아무 안내 없이 로그인 화면만 보게 된다.
+ * Supabase 클라이언트가 URL을 읽기 전에 처리한다.
+ */
+let _authRedirectError: string | null = null;
+if (typeof window !== "undefined") {
+  _authRedirectError = parseAuthRedirectError(window.location.hash);
+  if (_authRedirectError) {
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }
+}
+
+/** 이메일 링크 오류 메시지 (없으면 null). */
+export function getAuthRedirectError(): string | null {
+  return _authRedirectError;
+}
+
+/** 한 번 보여 준 뒤에는 지워서 이후 로그아웃 등으로 로그인 화면이 다시 떠도 반복되지 않게 한다. */
+export function clearAuthRedirectError(): void {
+  _authRedirectError = null;
 }
 
 export const supabase = createClient<Database>(url, anonKey);

@@ -6,6 +6,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   user_not_found: "해당 사용자를 찾을 수 없습니다.",
   email_exists: "이미 사용 중인 이메일입니다.",
   user_already_exists: "이미 가입된 이메일 또는 전화번호입니다.",
+  same_password: "기존 비밀번호와 다른 비밀번호를 입력해 주세요.",
   weak_password: "비밀번호가 요구 조건을 만족하지 않습니다. (예: 8자 이상, 영문·숫자·특수문자 포함)",
   email_provider_disabled: "회원가입이 일시적으로 중단되었습니다.",
   signup_disabled: "회원가입이 일시적으로 중단되었습니다.",

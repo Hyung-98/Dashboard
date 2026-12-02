@@ -1,22 +1,15 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { isAuthApiError } from "@supabase/supabase-js";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { ANONYMOUS_SIGNIN_SERVER_ERROR_MESSAGE, getAuthErrorMessage } from "@/lib/authErrors";
-import { supabase } from "@/lib/supabase";
+import { supabase, getAuthRedirectError, clearAuthRedirectError } from "@/lib/supabase";
+import { validatePasswordStrength } from "@/lib/passwordPolicy";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateEmail(value: string): string | null {
   if (!value.trim()) return "이메일을 입력해 주세요.";
   if (!EMAIL_REGEX.test(value)) return "올바른 이메일 형식이 아닙니다.";
-  return null;
-}
-
-function validatePasswordStrength(value: string): string | null {
-  if (value.length < 8) return "비밀번호는 8자 이상이어야 합니다.";
-  if (!/[a-zA-Z]/.test(value)) return "비밀번호에 영문을 포함해 주세요.";
-  if (!/[0-9]/.test(value)) return "비밀번호에 숫자를 포함해 주세요.";
-  if (!/[^a-zA-Z0-9]/.test(value)) return "비밀번호에 특수문자를 포함해 주세요.";
   return null;
 }
 
@@ -27,7 +20,9 @@ export function Login() {
   const [termsAgreed, setTermsAgreed] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // 만료된 이메일 링크로 돌아온 경우 그 안내를 먼저 보여 준다.
+  const [error, setError] = useState<string | null>(() => getAuthRedirectError());
+  useEffect(() => clearAuthRedirectError(), []);
   const [message, setMessage] = useState<string | null>(null);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);

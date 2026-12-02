@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 import { supabase, consumePasswordRecoveryFlag } from "@/lib/supabase";
 import { getAuthErrorMessage } from "@/lib/authErrors";
+import { validatePasswordStrength } from "@/lib/passwordPolicy";
 import { Login } from "@/pages/Login";
 
 interface AuthInitProps {
@@ -89,8 +90,10 @@ function ResetPasswordForm({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     setError(null);
     setMessage(null);
-    if (password.length < 8) {
-      setError("비밀번호는 8자 이상이어야 합니다.");
+    // 회원가입과 같은 강도 규칙을 적용한다.
+    const strengthError = validatePasswordStrength(password);
+    if (strengthError) {
+      setError(strengthError);
       return;
     }
     if (password !== passwordConfirm) {
