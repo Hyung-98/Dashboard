@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { toLocalDateKey } from "@/lib/date";
 import { useBudgets, useExpenses, useDeleteBudget } from "@/api/hooks";
 import { Table, TableSkeleton, Modal } from "@/components/ui";
 import { BudgetForm } from "@/components/forms";
@@ -24,8 +25,8 @@ export function Budgets() {
   const expenseFilters = useMemo(
     () => ({
       ...DEFAULT_EXPENSE_FILTERS,
-      from: new Date(new Date().setFullYear(new Date().getFullYear() - 1)).toISOString().slice(0, 10),
-      to: new Date().toISOString().slice(0, 10),
+      from: toLocalDateKey(new Date(new Date().setFullYear(new Date().getFullYear() - 1))),
+      to: toLocalDateKey(new Date()),
     }),
     []
   );

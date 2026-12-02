@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCreateStockTransaction } from "@/api/hooks";
 import { Select, type SelectOption } from "@/components/ui";
+import { toLocalDateKey } from "@/lib/date";
 
 export interface StockTransactionFormProps {
   onSuccess?: () => void;
@@ -12,7 +13,7 @@ export function StockTransactionForm({ onSuccess }: StockTransactionFormProps) {
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [quantity, setQuantity] = useState("");
   const [price, setPrice] = useState("");
-  const [occurredAt, setOccurredAt] = useState(new Date().toISOString().slice(0, 10));
+  const [occurredAt, setOccurredAt] = useState(() => toLocalDateKey(new Date()));
   const [memo, setMemo] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
 
