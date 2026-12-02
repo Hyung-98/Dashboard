@@ -224,18 +224,20 @@ export function Layout({ children }: LayoutProps) {
         tabIndex={-1}
         aria-hidden
       />
-      <nav className={`app-nav ${navOpen ? "open" : ""}`} aria-label="메인 메뉴">
-        <button
-          type="button"
-          className="app-nav-toggle"
-          onClick={() => setNavOpen((o) => !o)}
-          aria-label="메뉴 열기"
-          aria-expanded={navOpen}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-        </button>
+      {/* 사이드바는 닫힐 때 transform으로 밀려나고, 그 안의 fixed 요소도 같이 밀려난다. 그래서 여는 버튼은 nav 밖에 둔다. */}
+      <button
+        type="button"
+        className="app-nav-toggle"
+        onClick={() => setNavOpen((o) => !o)}
+        aria-label="메뉴 열기"
+        aria-controls="app-nav"
+        aria-expanded={navOpen}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          <path d="M3 6h18M3 12h18M3 18h18" />
+        </svg>
+      </button>
+      <nav id="app-nav" className={`app-nav ${navOpen ? "open" : ""}`} aria-label="메인 메뉴">
         <div className="app-nav-brand">
           <span className="app-nav-brand-icon" aria-hidden>
             장
