@@ -31,13 +31,23 @@ export function Login() {
   const [message, setMessage] = useState<string | null>(null);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  // 로그인·회원가입·익명 로그인은 화면 하단의 Turnstile 위젯 하나를 함께 쓴다.
   const captchaRef = useRef<TurnstileInstance | null>(null);
-  const anonymousCaptchaRef = useRef<TurnstileInstance | null>(null);
   const forgotCaptchaRef = useRef<TurnstileInstance | null>(null);
 
   // CAPTCHA 활성화 여부 확인
   const captchaSiteKey = import.meta.env.VITE_CAPTCHA_SITE_KEY;
   const captchaEnabled = import.meta.env.VITE_CAPTCHA_ENABLED === "true" && captchaSiteKey;
+
+  /**
+   * Turnstile 토큰은 한 번만 쓸 수 있으므로 요청 후에는 위젯을 다시 실행해 새 토큰을 받는다.
+   * 이전 토큰을 먼저 지운 뒤 reset 해야, reset 직후 발급된 새 토큰이 지워지지 않는다.
+   */
+  const refreshCaptcha = (widget: React.RefObject<TurnstileInstance | null>) => {
+    if (!captchaEnabled) return;
+    setCaptchaToken(null);
+    widget.current?.reset();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,10 +115,7 @@ export function Login() {
     } finally {
       setLoading(false);
       // CAPTCHA 리셋
-      if (captchaEnabled) {
-        captchaRef.current?.reset();
-        setCaptchaToken(null);
-      }
+      refreshCaptcha(captchaRef);
     }
   };
 
@@ -148,10 +155,7 @@ export function Login() {
     } finally {
       setLoading(false);
       // 에러 발생 시 CAPTCHA 리셋
-      if (captchaEnabled) {
-        forgotCaptchaRef.current?.reset();
-        setCaptchaToken(null);
-      }
+      refreshCaptcha(forgotCaptchaRef);
     }
   };
 
@@ -174,10 +178,7 @@ export function Login() {
       if (!session) throw new Error("Anonymous login failed");
       // 세션 설정됨 → AuthInit의 onAuthStateChange가 감지해 앱으로 전환
       // CAPTCHA 리셋
-      if (captchaEnabled) {
-        anonymousCaptchaRef.current?.reset();
-        setCaptchaToken(null);
-      }
+      refreshCaptcha(captchaRef);
     } catch (err) {
       // 500 on signup often means Anonymous Sign-In is disabled in Supabase Dashboard
       const message: string =
@@ -186,10 +187,7 @@ export function Login() {
           : getAuthErrorMessage(err);
       setError(message);
       // 에러 발생 시 CAPTCHA 리셋
-      if (captchaEnabled) {
-        anonymousCaptchaRef.current?.reset();
-        setCaptchaToken(null);
-      }
+      refreshCaptcha(captchaRef);
     } finally {
       setLoading(false);
     }
@@ -256,10 +254,7 @@ export function Login() {
               setIsForgotPassword(false);
               setError(null);
               setMessage(null);
-              if (captchaEnabled) {
-                forgotCaptchaRef.current?.reset();
-                setCaptchaToken(null);
-              }
+              refreshCaptcha(forgotCaptchaRef);
             }}
           >
             로그인으로 돌아가기
@@ -366,23 +361,6 @@ export function Login() {
               </div>
             </>
           )}
-          {/* {captchaEnabled && (
-            <div className="form-field" style={{ marginBottom: "1rem" }}>
-              <Turnstile
-                ref={captchaRef}
-                siteKey={captchaSiteKey}
-                onSuccess={(token) => setCaptchaToken(token)}
-                onError={() => {
-                  setCaptchaToken(null);
-                  setError("보안 검증에 실패했습니다. 다시 시도해 주세요.");
-                }}
-                onExpire={() => {
-                  setCaptchaToken(null);
-                }}
-              />
-            </div>
-          )} */}
-
           <button type="submit" className="btn-primary" disabled={loading} style={{ width: "100%", padding: "0.75rem 1rem" }}>
             {loading ? "처리 중..." : isSignUp ? "가입" : "로그인"}
           </button>
@@ -420,7 +398,7 @@ export function Login() {
         {captchaEnabled && (
           <div style={{ marginTop: "1rem" }}>
             <Turnstile
-              ref={anonymousCaptchaRef}
+              ref={captchaRef}
               siteKey={captchaSiteKey}
               onSuccess={(token) => setCaptchaToken(token)}
               onError={() => {
