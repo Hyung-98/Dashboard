@@ -4,3 +4,12 @@
 [auth]
 # 익명으로 체험하기 기능 사용 시 true. 호스트 Supabase는 Dashboard → Authentication → Providers → Anonymous 에서 켜야 함.
 enable_anonymous_sign_ins = true
+
+# 인증 메일 템플릿 (로컬용). 호스트 Supabase는 Dashboard → Authentication → Emails → Templates에 같은 내용을 붙여넣는다.
+[auth.email.template.confirmation]
+subject = "[MyMoneyBoard] 이메일 주소를 인증해 주세요"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "[MyMoneyBoard] 비밀번호 재설정 안내"
+content_path = "./supabase/templates/recovery.html"

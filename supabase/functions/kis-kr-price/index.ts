@@ -7,6 +7,7 @@ declare const Deno: {
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
+import { parseKisTokenExpiry } from "./expiry.ts";
 
 const KIS_REAL_BASE = "https://openapi.koreainvestment.com:9443";
 const KIS_DEMO_BASE = "https://openapivts.koreainvestment.com:29443";
@@ -135,10 +136,7 @@ async function fetchTokenFromKIS(
   const tokenData = (await tokenRes.json()) as TokenResponse;
   const tok = tokenData.access_token;
   if (!tok) throw new Error("KIS token response missing access_token");
-  const expiredStr = tokenData.access_token_token_expired;
-  const expiresAt = expiredStr
-    ? new Date(expiredStr.replace(" ", "T")).getTime() - EXPIRY_BUFFER_MS
-    : Date.now() + 23 * 60 * 60 * 1000;
+  const expiresAt = parseKisTokenExpiry(tokenData.access_token_token_expired, Date.now()) - EXPIRY_BUFFER_MS;
   return { token: tok, expiresAt };
 }
 
