@@ -24,6 +24,8 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { CardSkeleton, DateRangePicker, Select, type SelectOption } from "@/components/ui";
 import { getBudgetAlertEnabled, getDefaultChartPeriod } from "@/lib/settings";
 import { DEFAULT_EXPENSE_FILTERS, DEFAULT_INCOME_FILTERS } from "@/types/filters";
+import { MonthLedger } from "@/components/dashboard/MonthLedger";
+import { getLedgerPalette, signedWon, won, type LedgerPalette } from "@/components/dashboard/ledgerPalette";
 
 export type ChartPeriod = "daily" | "weekly" | "monthly" | "yearly";
 
@@ -65,9 +67,6 @@ function aggregateByPeriod<T extends { occurred_at: string; amount: number }>(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/* Design system: secondary palette + chart variety */
-const COLORS = ["#4578F9", "#43B430", "#FFBC11", "#ef4444", "#CB3EFF", "#ec4899"];
-
 const SUMMARY_IDS = ["expense", "budget", "income", "asset", "stock", "net"] as const;
 const CHART_IDS = ["line", "pie", "lineIncome", "pieIncome", "barBudget", "pieAsset"] as const;
 
@@ -88,15 +87,15 @@ const SUMMARY_LABELS: Record<string, string> = {
   income: "이번 달 수입",
   asset: "자산 합계",
   stock: "주식 평가",
-  net: "순이익 (수입 - 지출)",
+  net: "이번 달 남은 돈",
 };
 const CHART_TITLES: Record<string, string> = {
   line: "지출 추이",
-  pie: "지출 카테고리별 비율",
+  pie: "이번 달 지출 카테고리",
   lineIncome: "수입 추이",
-  pieIncome: "수입 카테고리별 비율",
+  pieIncome: "이번 달 수입 카테고리",
   barBudget: "예산 대비 사용액",
-  pieAsset: "자산 카테고리별 비율",
+  pieAsset: "자산 구성",
 };
 
 function loadOrder<T extends string>(key: string, defaultOrder: readonly T[]): T[] {
@@ -140,17 +139,48 @@ function saveHidden(key: string, ids: string[]) {
   localStorage.setItem(key, JSON.stringify(ids));
 }
 
+function DragHandle() {
+  return (
+    <svg className="ledger-drag-handle" width="10" height="16" viewBox="0 0 10 16" aria-hidden>
+      {[3, 8, 13].map((y) => (
+        <g key={y}>
+          <circle cx="2.5" cy={y} r="1.25" />
+          <circle cx="7.5" cy={y} r="1.25" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function HideButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="dashboard-widget-hide-btn"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      aria-label={`${label} 숨기기`}
+      title="숨기기"
+    >
+      숨기기
+    </button>
+  );
+}
+
 function SortableSummaryCard({
   id,
   label,
   value,
-  valueStyle,
+  tone,
   onHide,
 }: {
   id: string;
   label: string;
   value: string;
-  valueStyle?: React.CSSProperties;
+  tone?: "plus" | "minus";
   onHide?: (id: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -159,43 +189,26 @@ function SortableSummaryCard({
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
-    cursor: "grab",
   };
   return (
-    <div ref={setNodeRef} className="dashboard-kpi-card" style={style} {...attributes} {...listeners}>
-      <span style={{ fontSize: "0.75rem", marginRight: 6, opacity: 0.7 }} aria-hidden>
-        ⋮⋮
-      </span>
+    <div
+      ref={setNodeRef}
+      className={`dashboard-kpi-card${isDragging ? " is-dragging" : ""}`}
+      style={style}
+      {...attributes}
+      {...listeners}
+    >
+      <DragHandle />
       <div className="kpi-label">{label}</div>
-      <div className="kpi-value" style={valueStyle}>
-        {value}
-      </div>
-      {onHide && (
-        <button
-          type="button"
-          className="dashboard-widget-hide-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            onHide(id);
-          }}
-          aria-label={`${label} 숨기기`}
-          title="숨기기"
-        >
-          숨기기
-        </button>
-      )}
+      <div className={`kpi-value${tone ? ` is-${tone}` : ""}`}>{value}</div>
+      {onHide && <HideButton label={label} onClick={() => onHide(id)} />}
     </div>
   );
 }
 
-const emptyChartStyle: React.CSSProperties = {
-  height: 280,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  color: "var(--color-text-secondary)",
-};
+function EmptyChart({ children = "아직 기록이 없어요" }: { children?: React.ReactNode }) {
+  return <div className="dashboard-chart-empty">{children}</div>;
+}
 
 function SortableChartCard({
   id,
@@ -214,41 +227,136 @@ function SortableChartCard({
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
-    cursor: "grab",
   };
   return (
-    <div ref={setNodeRef} className="dashboard-chart-card" style={style} {...attributes} {...listeners}>
-      <h3 className="chart-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ opacity: 0.7 }} aria-hidden>
-          ⋮⋮
-        </span>
-        {title}
-        {onHide && (
-          <button
-            type="button"
-            className="dashboard-widget-hide-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onHide(id);
-            }}
-            aria-label={`${title} 숨기기`}
-            title="숨기기"
-            style={{ marginLeft: "auto" }}
-          >
-            숨기기
-          </button>
-        )}
-      </h3>
+    <div
+      ref={setNodeRef}
+      className={`dashboard-chart-card${isDragging ? " is-dragging" : ""}`}
+      style={style}
+      {...attributes}
+      {...listeners}
+    >
+      <div className="chart-head">
+        <DragHandle />
+        <h3 className="chart-title">{title}</h3>
+        {onHide && <HideButton label={title} onClick={() => onHide(id)} />}
+      </div>
       {children}
     </div>
   );
 }
 
+/** 카테고리 구성: 파이 대신 큰 순서대로 정렬한 가로 막대 (한 가지 색). */
+function rankedBarOption(
+  data: { name: string; value: number }[],
+  color: string,
+  p: LedgerPalette
+): { option: EChartsOption; height: number } {
+  const sorted = [...data].sort((a, b) => b.value - a.value);
+  const top = sorted.slice(0, 7);
+  const rest = sorted.slice(7).reduce((s, d) => s + d.value, 0);
+  if (rest > 0) top.push({ name: "그 외", value: rest });
+  const total = sorted.reduce((s, d) => s + d.value, 0) || 1;
+  const rows = [...top].reverse();
+  return {
+    height: Math.max(96, rows.length * 34 + 16),
+    option: {
+      grid: { top: 4, right: 112, bottom: 4, left: 4, containLabel: true },
+      tooltip: {
+        trigger: "item",
+        backgroundColor: p.surface,
+        borderColor: p.rule,
+        textStyle: { color: p.ink, fontSize: 12 },
+        formatter: (params: unknown) => {
+          const it = params as { name: string; value: number };
+          return `${it.name}<br/>${won(it.value)} (${((it.value / total) * 100).toFixed(1)}%)`;
+        },
+      },
+      xAxis: { type: "value", show: false },
+      yAxis: {
+        type: "category",
+        data: rows.map((d) => d.name),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: p.ink, fontSize: 12 },
+      },
+      series: [
+        {
+          type: "bar",
+          data: rows.map((d) => d.value),
+          barWidth: 12,
+          itemStyle: { color, borderRadius: [0, 4, 4, 0] },
+          label: {
+            show: true,
+            position: "right",
+            color: p.inkSoft,
+            fontSize: 12,
+            formatter: (params: unknown) => {
+              const it = params as { value: number };
+              return `${won(it.value)}  ${Math.round((it.value / total) * 100)}%`;
+            },
+          },
+        },
+      ],
+    },
+  };
+}
+
+function trendOption(
+  data: { name: string; value: number }[],
+  color: string,
+  seriesName: string,
+  p: LedgerPalette
+): EChartsOption {
+  return {
+    grid: { top: 16, right: 16, bottom: 8, left: 8, containLabel: true },
+    tooltip: {
+      trigger: "axis",
+      backgroundColor: p.surface,
+      borderColor: p.rule,
+      textStyle: { color: p.ink, fontSize: 12 },
+      axisPointer: { type: "line", lineStyle: { color: p.inkSoft, width: 1 } },
+      valueFormatter: (v) => (typeof v === "number" ? won(v) : "–"),
+    },
+    xAxis: {
+      type: "category",
+      data: data.map((d) => d.name),
+      axisLine: { lineStyle: { color: p.rule } },
+      axisTick: { show: false },
+      axisLabel: { color: p.inkSoft, fontSize: 11 },
+    },
+    yAxis: {
+      type: "value",
+      splitNumber: 4,
+      axisLabel: { color: p.inkSoft, fontSize: 11, formatter: shortWon },
+      splitLine: { lineStyle: { color: p.grid } },
+    },
+    series: [
+      {
+        name: seriesName,
+        type: "line",
+        data: data.map((d) => d.value),
+        lineStyle: { width: 2, color },
+        itemStyle: { color },
+        symbol: "circle",
+        symbolSize: 8,
+        showSymbol: data.length <= 16,
+        areaStyle: { color, opacity: 0.06 },
+      },
+    ],
+  };
+}
+
+function shortWon(v: number): string {
+  if (Math.abs(v) >= 100000000) return `${(v / 100000000).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}억`;
+  if (Math.abs(v) >= 10000) return `${Math.round(v / 10000).toLocaleString("ko-KR")}만`;
+  return v.toLocaleString("ko-KR");
+}
+
 export function Dashboard() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const gridStroke = isDark ? "#27272a" : "#f1f5f9";
+  const palette = getLedgerPalette(isDark);
   const [summaryOrder, setSummaryOrder] = useState<string[]>(() => loadOrder(STORAGE_SUMMARY, SUMMARY_IDS));
   const [chartOrder, setChartOrder] = useState<string[]>(() => loadOrder(STORAGE_CHART, CHART_IDS));
   const [hiddenSummaryIds, setHiddenSummaryIds] = useState<string[]>(() => loadHidden(STORAGE_HIDDEN_SUMMARY));
@@ -442,49 +550,44 @@ export function Dashboard() {
   const totalAsset = useMemo(() => assets.reduce((sum, a) => sum + Number(a.amount), 0), [assets]);
   const netAmount = totalIncome - totalExpense;
 
+  // 이번 달에 해당하는 월 예산만 더한다 (연 예산·지난달 예산 제외)
+  const monthBudget = useMemo(() => {
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    return budgets
+      .filter((b) => b.period === "monthly" && b.period_start.slice(0, 7) === ym)
+      .reduce((sum, b) => sum + Number(b.amount), 0);
+  }, [budgets]);
+
   const summaryItems = useMemo(
     () =>
-      summaryOrder.map((id) => ({
-        id,
-        label:
-          id === "expense"
-            ? "이번 달 지출"
-            : id === "budget"
-            ? "예산 합계"
-            : id === "income"
-            ? "이번 달 수입"
-            : id === "asset"
-            ? "자산 합계"
-            : id === "stock"
-            ? "주식 평가"
-            : "순이익 (수입 - 지출)",
-        value:
-          id === "expense"
-            ? `${totalExpense.toLocaleString()}원`
-            : id === "budget"
-            ? `${totalBudget.toLocaleString()}원`
-            : id === "income"
-            ? `${totalIncome.toLocaleString()}원`
-            : id === "asset"
-            ? `${totalAsset.toLocaleString()}원`
-            : id === "stock"
-            ? pricesLoading && holdings.length > 0
-              ? "…"
-              : `${totalStockValue.toLocaleString()}원`
-            : `${netAmount >= 0 ? "" : "-"}${Math.abs(netAmount).toLocaleString()}원`,
-        valueStyle: id === "net" ? { color: netAmount >= 0 ? "#16a34a" : "#dc2626" } : undefined,
-      })),
-    [
-      summaryOrder,
-      totalExpense,
-      totalBudget,
-      totalIncome,
-      totalAsset,
-      totalStockValue,
-      netAmount,
-      pricesLoading,
-      holdings.length,
-    ]
+      summaryOrder.map((id) => {
+        const label = SUMMARY_LABELS[id] ?? id;
+        let value: string;
+        let tone: "plus" | "minus" | undefined;
+        switch (id) {
+          case "expense":
+            value = won(totalExpense);
+            break;
+          case "budget":
+            value = won(totalBudget);
+            break;
+          case "income":
+            value = won(totalIncome);
+            break;
+          case "asset":
+            value = won(totalAsset);
+            break;
+          case "stock":
+            value = pricesLoading && holdings.length > 0 ? "시세 불러오는 중" : won(totalStockValue);
+            break;
+          default:
+            value = signedWon(netAmount);
+            tone = netAmount > 0 ? "plus" : netAmount < 0 ? "minus" : undefined;
+        }
+        return { id, label, value, tone };
+      }),
+    [summaryOrder, totalExpense, totalBudget, totalIncome, totalAsset, totalStockValue, netAmount, pricesLoading, holdings.length]
   );
 
   const summarySortableIds = useMemo(
@@ -508,315 +611,230 @@ export function Dashboard() {
 
   if (isLoading) {
     return (
-      <div>
+      <div className="dashboard">
         <header className="page-header">
           <h1>대시보드</h1>
         </header>
+        <div className="month-ledger month-ledger-loading" aria-busy="true" aria-label="이번 달 불러오는 중">
+          <CardSkeleton />
+        </div>
         <div className="dashboard-summary-grid">
           <CardSkeleton />
           <CardSkeleton />
-          <CardSkeleton />
-          <CardSkeleton />
-          <CardSkeleton />
-          <CardSkeleton />
-        </div>
-        <div style={{ marginTop: 24 }}>
           <CardSkeleton />
         </div>
       </div>
     );
   }
 
+  const renderChart = (id: string) => {
+    const title = id === "line" || id === "lineIncome" ? `${CHART_PERIOD_LABELS[chartPeriod]} ${CHART_TITLES[id]}` : (CHART_TITLES[id] ?? id);
+    let body: React.ReactNode;
+    if (id === "line" || id === "lineIncome") {
+      const data = id === "line" ? trendExpenseData : trendIncomeData;
+      const color = id === "line" ? palette.minus : palette.plus;
+      body =
+        data.length > 0 ? (
+          <ReactECharts
+            option={trendOption(data, color, id === "line" ? "지출" : "수입", palette)}
+            notMerge
+            style={{ height: 260, width: "100%" }}
+            opts={{ renderer: "svg" }}
+          />
+        ) : (
+          <EmptyChart>선택한 기간에 기록이 없어요</EmptyChart>
+        );
+    } else if (id === "pie" || id === "pieIncome" || id === "pieAsset") {
+      const data = id === "pie" ? categoryData : id === "pieIncome" ? incomeCategoryData : assetChartData;
+      const color = id === "pie" ? palette.minus : id === "pieIncome" ? palette.plus : palette.neutral;
+      if (data.length > 0) {
+        const { option, height } = rankedBarOption(data, color, palette);
+        body = <ReactECharts option={option} notMerge style={{ height, width: "100%" }} opts={{ renderer: "svg" }} />;
+      } else {
+        body = <EmptyChart />;
+      }
+    } else if (id === "barBudget") {
+      body =
+        budgetVsSpentData.length > 0 ? (
+          <ul className="budget-rows">
+            {budgetVsSpentData.map((d) => {
+              const pct = d.budget > 0 ? (d.spent / d.budget) * 100 : 0;
+              const over = d.spent > d.budget;
+              return (
+                <li key={d.name} className={over ? "is-over" : undefined}>
+                  <div className="budget-row-head">
+                    <span className="budget-row-name">{d.name}</span>
+                    <span className="budget-row-figures">
+                      {won(d.spent)} <span className="budget-row-of">/ {won(d.budget)}</span>
+                    </span>
+                  </div>
+                  <div
+                    className="budget-row-track"
+                    role="meter"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(Math.min(pct, 100))}
+                    aria-label={`${d.name} 예산 사용률 ${Math.round(pct)}%`}
+                  >
+                    <div className="budget-row-fill" style={{ width: `${Math.min(pct, 100)}%` }} />
+                  </div>
+                  <div className="budget-row-status">
+                    {over ? `${won(d.spent - d.budget)} 초과` : `${Math.round(pct)}% 사용 · ${won(d.budget - d.spent)} 남음`}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <EmptyChart>
+            예산을 정하면 사용액을 함께 보여 드려요. <a href="#/budgets">예산 정하기</a>
+          </EmptyChart>
+        );
+    } else {
+      return null;
+    }
+    return (
+      <SortableChartCard key={id} id={id} title={title} onHide={hideChart}>
+        {body}
+      </SortableChartCard>
+    );
+  };
+
   return (
-    <div>
+    <div className="dashboard">
       <header className="page-header">
         <h1>대시보드</h1>
       </header>
+
       {getBudgetAlertEnabled() && budgetOverrunCount > 0 && (
         <div className="budget-overrun-alert" role="alert">
-          <span>예산 초과: {budgetOverrunCount}건</span>
-          <a href="#/budgets">예산 페이지로 이동</a>
+          <span>예산을 넘은 항목이 {budgetOverrunCount}개 있어요.</span>
+          <a href="#/budgets">예산 보기</a>
         </div>
       )}
+
+      <MonthLedger expenses={expenses} totalIncome={totalIncome} monthBudget={monthBudget} isDark={isDark} />
+
       {savingsGoals.length > 0 && (
-        <section className="dashboard-savings-goals" aria-label="저축 목표 진행률" style={{ marginTop: "1rem" }}>
-          <h2 style={{ fontSize: "0.875rem", marginBottom: 8, color: "var(--color-text-secondary)" }}>
-            저축 목표 (목표 대비 %)
-          </h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+        <section className="dashboard-section dashboard-savings-goals" aria-labelledby="dash-goals-title">
+          <div className="dashboard-section-head">
+            <h2 id="dash-goals-title">저축 목표</h2>
+            <a href="#/savings-goals">목표 관리</a>
+          </div>
+          <ul className="goal-rows">
             {savingsGoals.map((g) => {
               const current = Number(g.current_amount);
               const target = Number(g.target_amount);
               const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
               return (
-                <div
-                  key={g.id}
-                  style={{
-                    padding: "0.75rem 1rem",
-                    background: "var(--color-bg-secondary)",
-                    borderRadius: 8,
-                    border: "1px solid var(--color-border)",
-                    minWidth: 160,
-                  }}
-                >
-                  <div style={{ fontWeight: 600, marginBottom: 4 }}>{g.name}</div>
-                  <div style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>
-                    {current.toLocaleString()}원 / {target.toLocaleString()}원
-                  </div>
+                <li key={g.id}>
+                  <span className="goal-name">{g.name}</span>
                   <div
-                    style={{
-                      marginTop: 6,
-                      height: 8,
-                      background: "var(--color-border)",
-                      borderRadius: 4,
-                      overflow: "hidden",
-                    }}
+                    className="goal-track"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                    aria-label={`${g.name} 달성률`}
                   >
-                    <div
-                      style={{
-                        width: `${pct}%`,
-                        height: "100%",
-                        background: "var(--color-accent-green)",
-                        borderRadius: 4,
-                      }}
-                    />
+                    <div className="goal-fill" style={{ width: `${pct}%` }} />
                   </div>
-                  <div style={{ fontSize: "0.75rem", marginTop: 4 }}>{pct}%</div>
-                </div>
+                  <span className="goal-pct">{pct}%</span>
+                  <span className="goal-figures">
+                    {won(current)} <span className="goal-of">/ {won(target)}</span>
+                  </span>
+                </li>
               );
             })}
-          </div>
-          <a href="#/savings-goals" style={{ fontSize: "0.875rem", marginTop: 8, display: "inline-block" }}>
-            저축 목표 관리 →
-          </a>
+          </ul>
         </section>
       )}
+
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <SortableContext items={summarySortableIds} strategy={rectSortingStrategy}>
-          <div className="dashboard-summary-grid">
-            {visibleSummaryItems.map((item) => (
-              <SortableSummaryCard
-                key={item.id}
-                id={item.id}
-                label={item.label}
-                value={item.value}
-                valueStyle={item.valueStyle}
-                onHide={hideSummary}
-              />
-            ))}
+        <section className="dashboard-section" aria-labelledby="dash-summary-title">
+          <div className="dashboard-section-head">
+            <h2 id="dash-summary-title">요약</h2>
+            <span className="dashboard-section-hint">끌어서 순서를 바꿀 수 있어요</span>
           </div>
-        </SortableContext>
+          <SortableContext items={summarySortableIds} strategy={rectSortingStrategy}>
+            <div className="dashboard-summary-grid">
+              {visibleSummaryItems.map((item) => (
+                <SortableSummaryCard
+                  key={item.id}
+                  id={item.id}
+                  label={item.label}
+                  value={item.value}
+                  tone={item.tone}
+                  onHide={hideSummary}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </section>
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: "1rem",
-            marginTop: 24,
-            marginBottom: 12,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>차트 기간</span>
-            <DateRangePicker
-              from={chartDateFrom}
-              to={chartDateTo}
-              onChange={(from, to) => {
-                setChartDateFrom(from);
-                setChartDateTo(to);
-              }}
-            />
+        <section className="dashboard-section" aria-labelledby="dash-charts-title">
+          <div className="dashboard-section-head dashboard-chart-controls">
+            <h2 id="dash-charts-title">흐름과 구성</h2>
+            <div className="dashboard-chart-filters">
+              <div className="dashboard-filter">
+                <span>기간</span>
+                <DateRangePicker
+                  from={chartDateFrom}
+                  to={chartDateTo}
+                  onChange={(from, to) => {
+                    setChartDateFrom(from);
+                    setChartDateTo(to);
+                  }}
+                />
+              </div>
+              <div className="dashboard-filter">
+                <span>집계 단위</span>
+                <Select<ChartPeriod>
+                  options={
+                    [
+                      { value: "daily", label: "일별" },
+                      { value: "weekly", label: "주별" },
+                      { value: "monthly", label: "월별" },
+                      { value: "yearly", label: "연별" },
+                    ] as SelectOption<ChartPeriod>[]
+                  }
+                  value={chartPeriod}
+                  onChange={(v) => v != null && setChartPeriod(v)}
+                  placeholder="집계 단위"
+                />
+              </div>
+            </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>집계 단위</span>
-            <Select<ChartPeriod>
-              options={
-                [
-                  { value: "daily", label: "일별" },
-                  { value: "weekly", label: "주별" },
-                  { value: "monthly", label: "월별" },
-                  { value: "yearly", label: "연별" },
-                ] as SelectOption<ChartPeriod>[]
-              }
-              value={chartPeriod}
-              onChange={(v) => v != null && setChartPeriod(v)}
-              placeholder="집계 단위"
-            />
-          </div>
-        </div>
-
-        <SortableContext items={chartSortableIds} strategy={rectSortingStrategy}>
-          <div className="dashboard-chart-grid">
-            {visibleChartOrder.map((id) => {
-              if (id === "line") {
-                const option: EChartsOption = {
-                  color: ["#3b82f6"],
-                  tooltip: { trigger: "axis", formatter: (params: unknown) => {
-                    const p = (params as { name: string; value: number }[]).at(0);
-                    return p ? `${p.name}<br/>지출: ${p.value.toLocaleString()}원` : "";
-                  }},
-                  grid: { top: 16, right: 16, bottom: 24, left: 60 },
-                  xAxis: { type: "category", data: trendExpenseData.map((d) => d.name), axisLabel: { fontSize: 12 } },
-                  yAxis: { type: "value", axisLabel: { fontSize: 12, formatter: (v: number) => `${v}원` }, splitLine: { lineStyle: { color: gridStroke } } },
-                  series: [{ type: "line", data: trendExpenseData.map((d) => d.value), smooth: true, lineStyle: { width: 2 }, symbolSize: 8 }],
-                };
-                return (
-                  <SortableChartCard key="line" id="line" title={`${CHART_PERIOD_LABELS[chartPeriod]} 지출 추이`} onHide={hideChart}>
-                    {trendExpenseData.length > 0 ? (
-                      <ReactECharts option={option} style={{ height: 280, width: "100%" }} opts={{ renderer: "svg" }} />
-                    ) : (
-                      <div style={emptyChartStyle}>데이터 없음</div>
-                    )}
-                  </SortableChartCard>
-                );
-              }
-              if (id === "pie") {
-                const option: EChartsOption = {
-                  color: COLORS,
-                  tooltip: { trigger: "item", formatter: (params: unknown) => {
-                    const p = params as { name: string; value: number; percent: number };
-                    return `${p.name}: ${p.value.toLocaleString()}원 (${p.percent}%)`;
-                  }},
-                  legend: { bottom: 0, type: "scroll" },
-                  series: [{ type: "pie", radius: "65%", center: ["50%", "45%"], data: categoryData, label: { formatter: "{b} {d}%", fontSize: 12 } }],
-                };
-                return (
-                  <SortableChartCard key="pie" id="pie" title="지출 카테고리별 비율" onHide={hideChart}>
-                    {categoryData.length > 0 ? (
-                      <ReactECharts option={option} style={{ height: 280, width: "100%" }} opts={{ renderer: "svg" }} />
-                    ) : (
-                      <div style={emptyChartStyle}>데이터 없음</div>
-                    )}
-                  </SortableChartCard>
-                );
-              }
-              if (id === "lineIncome") {
-                const option: EChartsOption = {
-                  color: ["#10b981"],
-                  tooltip: { trigger: "axis", formatter: (params: unknown) => {
-                    const p = (params as { name: string; value: number }[]).at(0);
-                    return p ? `${p.name}<br/>수입: ${p.value.toLocaleString()}원` : "";
-                  }},
-                  grid: { top: 16, right: 16, bottom: 24, left: 60 },
-                  xAxis: { type: "category", data: trendIncomeData.map((d) => d.name), axisLabel: { fontSize: 12 } },
-                  yAxis: { type: "value", axisLabel: { fontSize: 12, formatter: (v: number) => `${v}원` }, splitLine: { lineStyle: { color: gridStroke } } },
-                  series: [{ type: "line", data: trendIncomeData.map((d) => d.value), smooth: true, lineStyle: { width: 2 }, symbolSize: 8 }],
-                };
-                return (
-                  <SortableChartCard key="lineIncome" id="lineIncome" title={`${CHART_PERIOD_LABELS[chartPeriod]} 수입 추이`} onHide={hideChart}>
-                    {trendIncomeData.length > 0 ? (
-                      <ReactECharts option={option} style={{ height: 280, width: "100%" }} opts={{ renderer: "svg" }} />
-                    ) : (
-                      <div style={emptyChartStyle}>데이터 없음</div>
-                    )}
-                  </SortableChartCard>
-                );
-              }
-              if (id === "pieIncome") {
-                const option: EChartsOption = {
-                  color: COLORS,
-                  tooltip: { trigger: "item", formatter: (params: unknown) => {
-                    const p = params as { name: string; value: number; percent: number };
-                    return `${p.name}: ${p.value.toLocaleString()}원 (${p.percent}%)`;
-                  }},
-                  legend: { bottom: 0, type: "scroll" },
-                  series: [{ type: "pie", radius: "65%", center: ["50%", "45%"], data: incomeCategoryData, label: { formatter: "{b} {d}%", fontSize: 12 } }],
-                };
-                return (
-                  <SortableChartCard key="pieIncome" id="pieIncome" title="수입 카테고리별 비율" onHide={hideChart}>
-                    {incomeCategoryData.length > 0 ? (
-                      <ReactECharts option={option} style={{ height: 280, width: "100%" }} opts={{ renderer: "svg" }} />
-                    ) : (
-                      <div style={emptyChartStyle}>데이터 없음</div>
-                    )}
-                  </SortableChartCard>
-                );
-              }
-              if (id === "barBudget") {
-                const option: EChartsOption = {
-                  color: ["#94a3b8", "#3b82f6"],
-                  tooltip: { trigger: "axis", formatter: (params: unknown) => {
-                    const items = params as { seriesName: string; value: number; name: string }[];
-                    const first = items.at(0);
-                    if (!first) return "";
-                    return `${first.name}<br/>${items.map((i) => `${i.seriesName}: ${i.value.toLocaleString()}원`).join("<br/>")}`;
-                  }},
-                  legend: { bottom: 0, data: ["예산", "사용액"] },
-                  grid: { top: 16, right: 16, bottom: 60, left: 60 },
-                  xAxis: { type: "category", data: budgetVsSpentData.map((d) => d.name), axisLabel: { fontSize: 10, rotate: 45 } },
-                  yAxis: { type: "value", axisLabel: { fontSize: 12, formatter: (v: number) => `${v}원` }, splitLine: { lineStyle: { color: gridStroke } } },
-                  series: [
-                    { type: "bar", name: "예산", data: budgetVsSpentData.map((d) => d.budget), itemStyle: { borderRadius: [4, 4, 0, 0] } },
-                    { type: "bar", name: "사용액", data: budgetVsSpentData.map((d) => d.spent), itemStyle: { borderRadius: [4, 4, 0, 0] } },
-                  ],
-                };
-                return (
-                  <SortableChartCard key="barBudget" id="barBudget" title="예산 대비 사용액" onHide={hideChart}>
-                    {budgetVsSpentData.length > 0 ? (
-                      <ReactECharts option={option} style={{ height: 280, width: "100%" }} opts={{ renderer: "svg" }} />
-                    ) : (
-                      <div style={emptyChartStyle}>데이터 없음</div>
-                    )}
-                  </SortableChartCard>
-                );
-              }
-              if (id === "pieAsset") {
-                const option: EChartsOption = {
-                  color: COLORS,
-                  tooltip: { trigger: "item", formatter: (params: unknown) => {
-                    const p = params as { name: string; value: number; percent: number };
-                    return `${p.name}: ${p.value.toLocaleString()}원 (${p.percent}%)`;
-                  }},
-                  legend: { bottom: 0, type: "scroll" },
-                  series: [{ type: "pie", radius: "65%", center: ["50%", "45%"], data: assetChartData, label: { formatter: "{b} {d}%", fontSize: 12 } }],
-                };
-                return (
-                  <SortableChartCard key="pieAsset" id="pieAsset" title="자산 카테고리별 비율" onHide={hideChart}>
-                    {assetChartData.length > 0 ? (
-                      <ReactECharts option={option} style={{ height: 280, width: "100%" }} opts={{ renderer: "svg" }} />
-                    ) : (
-                      <div style={emptyChartStyle}>데이터 없음</div>
-                    )}
-                  </SortableChartCard>
-                );
-              }
-              return null;
-            })}
-          </div>
-        </SortableContext>
+          <SortableContext items={chartSortableIds} strategy={rectSortingStrategy}>
+            <div className="dashboard-chart-grid">{visibleChartOrder.map(renderChart)}</div>
+          </SortableContext>
+        </section>
 
         {(hiddenSummaryIds.length > 0 || hiddenChartIds.length > 0) && (
-          <section className="dashboard-hidden-widgets" aria-label="숨긴 위젯">
-            <h3 style={{ fontSize: "0.875rem", marginBottom: 8, color: "var(--color-text-secondary)" }}>
-              숨긴 위젯 ({hiddenSummaryIds.length + hiddenChartIds.length}개)
-            </h3>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <section className="dashboard-hidden-widgets" aria-labelledby="dash-hidden-title">
+            <h3 id="dash-hidden-title">숨긴 항목 {hiddenSummaryIds.length + hiddenChartIds.length}개</h3>
+            <div className="dashboard-hidden-list">
               {hiddenSummaryIds.map((id) => (
-                <span key={`s-${id}`} className="dashboard-hidden-widget-chip">
-                  {SUMMARY_LABELS[id] ?? id}
-                  <button
-                    type="button"
-                    className="dashboard-widget-show-btn"
-                    onClick={() => showSummary(id)}
-                    aria-label={`${SUMMARY_LABELS[id] ?? id} 다시 표시`}
-                  >
-                    다시 표시
-                  </button>
-                </span>
+                <button
+                  key={`s-${id}`}
+                  type="button"
+                  className="dashboard-widget-show-btn"
+                  onClick={() => showSummary(id)}
+                  aria-label={`${SUMMARY_LABELS[id] ?? id} 다시 표시`}
+                >
+                  {SUMMARY_LABELS[id] ?? id} 다시 표시
+                </button>
               ))}
               {hiddenChartIds.map((id) => (
-                <span key={`c-${id}`} className="dashboard-hidden-widget-chip">
-                  {CHART_TITLES[id] ?? id}
-                  <button
-                    type="button"
-                    className="dashboard-widget-show-btn"
-                    onClick={() => showChart(id)}
-                    aria-label={`${CHART_TITLES[id] ?? id} 다시 표시`}
-                  >
-                    다시 표시
-                  </button>
-                </span>
+                <button
+                  key={`c-${id}`}
+                  type="button"
+                  className="dashboard-widget-show-btn"
+                  onClick={() => showChart(id)}
+                  aria-label={`${CHART_TITLES[id] ?? id} 다시 표시`}
+                >
+                  {CHART_TITLES[id] ?? id} 다시 표시
+                </button>
               ))}
             </div>
           </section>
