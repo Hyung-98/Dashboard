@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
-import { priceKey } from "@/api/stockPrice";
+import type { StockQuotes } from "@/api/stockPrice";
+import { valuateHolding } from "@/lib/stockValuation";
 import { usePortfolioTargets } from "@/api/hooks";
 import { Modal } from "@/components/ui";
 import { PortfolioTargetForm } from "@/components/forms";
@@ -11,13 +12,13 @@ const COLORS = ["#4578F9", "#43B430", "#FFBC11", "#ef4444", "#CB3EFF", "#ec4899"
 
 interface PortfolioAllocationChartsProps {
   holdings: StockHolding[];
-  prices: Record<string, number | null>;
+  quotes: StockQuotes;
   pricesLoading: boolean;
 }
 
 export function PortfolioAllocationCharts({
   holdings,
-  prices,
+  quotes,
   pricesLoading,
 }: PortfolioAllocationChartsProps) {
   const { data: targets = [], isLoading: targetsLoading } = usePortfolioTargets();
@@ -28,17 +29,16 @@ export function PortfolioAllocationCharts({
 
     const items = holdings
       .map((h) => {
-        const key = priceKey(h.market, h.symbol);
-        const price = prices[key];
-        if (price == null) return null;
-        const marketValue = price * Number(h.quantity);
+        // 통화가 섞이지 않도록 원화 환산 평가금액으로 비중 계산
+        const marketValue = valuateHolding(h, quotes).marketValueKRW;
+        if (marketValue == null) return null;
         const name = h.name?.trim() ? h.name : h.symbol;
         return { name, value: Math.round(marketValue * 100) / 100 };
       })
       .filter((x): x is NonNullable<typeof x> => x != null && x.value > 0);
 
     return items;
-  }, [holdings, prices]);
+  }, [holdings, quotes]);
 
   const targetAllocationData = useMemo(() => {
     if (targets.length === 0) return [];

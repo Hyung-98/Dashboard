@@ -13,9 +13,23 @@ const KIS_DEMO_BASE = "https://openapivts.koreainvestment.com:29443";
 // Domestic stock TR IDs
 const TR_ID_REAL_DOMESTIC = "FHKST01010100";
 const TR_ID_DEMO_DOMESTIC = "VHKST01010100";
-// Overseas stock TR IDs
-const TR_ID_REAL_OVERSEAS = "HHDFS00000300";
+// Overseas stock endpoints / TR IDs
+// 실전: 현재가상세(price-detail)는 현재가(last)와 당일환율(t_rate)을 함께 돌려주므로 원화 환산이 가능하다.
+// 모의: 현재가상세를 지원하지 않으므로 현재체결가(price)만 조회한다 (환율 없음 → krwPrice null).
+const OVERSEAS_PRICE_PATH = "/uapi/overseas-price/v1/quotations/price";
+const OVERSEAS_PRICE_DETAIL_PATH = "/uapi/overseas-price/v1/quotations/price-detail";
+const TR_ID_REAL_OVERSEAS_DETAIL = "HHDFS76200200";
 const TR_ID_DEMO_OVERSEAS = "HHDFSCNT0200";
+
+type QuoteCurrency = "KRW" | "USD";
+
+/** 종목별 시세. price는 해당 시장 통화 기준, krwPrice는 원화 환산가 (환산 불가 시 null). */
+interface Quote {
+  price: number | null;
+  currency: QuoteCurrency;
+  krwPrice: number | null;
+  exchangeRate?: number;
+}
 
 /**
  * KIS expects 6-character 종목코드.
@@ -320,9 +334,13 @@ async function fetchOnePrice(
   return { price };
 }
 
-/** Fetch overseas (US) stock price; returns { price (USD), exchangeRate, error } for diagnostics. */
+/**
+ * Fetch overseas (US) stock price; returns { price (USD), exchangeRate (KRW per USD), error } for diagnostics.
+ * exchangeRate는 price-detail 응답(t_rate)에만 포함된다.
+ */
 async function fetchOverseasPrice(
   base: string,
+  path: string,
   trId: string,
   appKey: string,
   appSecret: string,
@@ -330,7 +348,7 @@ async function fetchOverseasPrice(
   exchangeCode: string,
   symbol: string
 ): Promise<FetchOverseasPriceResult> {
-  const priceUrl = new URL(`${base}/uapi/overseas-price/v1/quotations/price`);
+  const priceUrl = new URL(`${base}${path}`);
   priceUrl.searchParams.set("AUTH", "");
   priceUrl.searchParams.set("EXCD", exchangeCode);
   priceUrl.searchParams.set("SYMB", symbol.toUpperCase());
@@ -373,10 +391,9 @@ async function fetchOverseasPrice(
     return { price: null, error: `invalid price value: ${priceStr}` };
   }
 
-  const exchangeRate = rateStr ? Number(rateStr) : undefined;
-  if (exchangeRate !== undefined && (!Number.isFinite(exchangeRate) || exchangeRate <= 0)) {
-    return { price: null, error: `invalid exchange rate: ${rateStr}` };
-  }
+  // 환율이 비었거나 잘못된 값이면 가격(USD)은 그대로 두고 환율만 버린다 → 원화 환산가는 null.
+  const rate = rateStr ? Number(rateStr) : NaN;
+  const exchangeRate = Number.isFinite(rate) && rate > 0 ? rate : undefined;
 
   return { price: priceUSD, exchangeRate };
 }
@@ -429,13 +446,17 @@ Deno.serve(async (req) => {
 
     const base = demo ? KIS_DEMO_BASE : KIS_REAL_BASE;
     const trIdDomestic = demo ? TR_ID_DEMO_DOMESTIC : TR_ID_REAL_DOMESTIC;
-    const trIdOverseas = demo ? TR_ID_DEMO_OVERSEAS : TR_ID_REAL_OVERSEAS;
+    const overseasPath = demo ? OVERSEAS_PRICE_PATH : OVERSEAS_PRICE_DETAIL_PATH;
+    const trIdOverseas = demo ? TR_ID_DEMO_OVERSEAS : TR_ID_REAL_OVERSEAS_DETAIL;
 
     try {
       let accessToken = await getAccessToken(base, appKey, appSecret, demo);
 
       // New batch format with market info (items)
       if (hasItems) {
+        // quotes: 통화 정보가 포함된 시세 (신규 클라이언트용)
+        // prices: 각 시장 통화 기준 가격 (KR=원, US=달러). 구버전 클라이언트 호환용
+        const quotes: Record<string, Quote> = {};
         const prices: Record<string, number | null> = {};
         const errors: Record<string, string> = {};
         let tokenRefreshed = false;
@@ -450,43 +471,46 @@ Deno.serve(async (req) => {
               const normalizedSymbol = toSixDigitSymbol(itemSymbol);
               const result = await fetchOnePrice(base, trIdDomestic, appKey, appSecret, accessToken, normalizedSymbol);
 
+              let final = result;
               if (result.tokenExpired && !tokenRefreshed) {
                 accessToken = await forceRefreshToken(base, appKey, appSecret, demo);
                 tokenRefreshed = true;
-                const retry = await fetchOnePrice(base, trIdDomestic, appKey, appSecret, accessToken, normalizedSymbol);
-                prices[key] = retry.price;
-                if (retry.error) errors[key] = retry.error;
-              } else {
-                prices[key] = result.price;
-                if (result.error) errors[key] = result.error;
+                final = await fetchOnePrice(base, trIdDomestic, appKey, appSecret, accessToken, normalizedSymbol);
               }
+              prices[key] = final.price;
+              quotes[key] = { price: final.price, currency: "KRW", krwPrice: final.price };
+              if (final.error) errors[key] = final.error;
             } else if (itemMarket === "US") {
               const exchangeCode = getExchangeCode(item.exchange);
-              const result = await fetchOverseasPrice(base, trIdOverseas, appKey, appSecret, accessToken, exchangeCode, itemSymbol);
-
-              if (result.tokenExpired && !tokenRefreshed) {
+              const fetchUS = () =>
+                fetchOverseasPrice(base, overseasPath, trIdOverseas, appKey, appSecret, accessToken, exchangeCode, itemSymbol);
+              let final = await fetchUS();
+              if (final.tokenExpired && !tokenRefreshed) {
                 accessToken = await forceRefreshToken(base, appKey, appSecret, demo);
                 tokenRefreshed = true;
-                const retry = await fetchOverseasPrice(base, trIdOverseas, appKey, appSecret, accessToken, exchangeCode, itemSymbol);
-                // Convert USD to KRW
-                const priceKRW = retry.price && retry.exchangeRate ? retry.price * retry.exchangeRate : retry.price;
-                prices[key] = priceKRW;
-                if (retry.error) errors[key] = retry.error;
-              } else {
-                // Convert USD to KRW
-                const priceKRW = result.price && result.exchangeRate ? result.price * result.exchangeRate : result.price;
-                prices[key] = priceKRW;
-                if (result.error) errors[key] = result.error;
+                final = await fetchUS();
               }
+              // 가격은 USD 그대로 두고, 환율이 있을 때만 원화 환산가를 함께 내려준다.
+              const krwPrice =
+                final.price != null && final.exchangeRate != null ? final.price * final.exchangeRate : null;
+              prices[key] = final.price;
+              quotes[key] = {
+                price: final.price,
+                currency: "USD",
+                krwPrice,
+                ...(final.exchangeRate != null ? { exchangeRate: final.exchangeRate } : {}),
+              };
+              if (final.error) errors[key] = final.error;
             }
           } catch (e) {
             const message = e instanceof Error ? e.message : String(e);
             errors[key] = message;
             prices[key] = null;
+            quotes[key] = { price: null, currency: itemMarket === "US" ? "USD" : "KRW", krwPrice: null };
           }
         }
 
-        const resp: Record<string, unknown> = { prices };
+        const resp: Record<string, unknown> = { quotes, prices };
         if (Object.keys(errors).length > 0) resp.errors = errors;
         return jsonResponse(resp, 200);
       }
