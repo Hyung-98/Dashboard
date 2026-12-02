@@ -7,6 +7,9 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type CategoryType = "expense" | "asset" | "income";
 export type BudgetPeriod = "monthly" | "yearly";
 export type StockMarket = "KR" | "US";
+/** manual: 직접 입력, account: 잔액 자동 계산, card: 갚을 돈 자동 계산 */
+export type AssetKind = "manual" | "account" | "card";
+export type TransferSource = "manual" | "card_auto";
 
 export interface Database {
   public: {
@@ -45,6 +48,7 @@ export interface Database {
           recurrence_frequency: "none" | "weekly" | "monthly" | null;
           recurrence_interval: number;
           next_occurrence: string | null;
+          asset_id: string | null;
         };
         Insert: {
           id?: string;
@@ -58,6 +62,7 @@ export interface Database {
           recurrence_frequency?: "none" | "weekly" | "monthly" | null;
           recurrence_interval?: number;
           next_occurrence?: string | null;
+          asset_id?: string | null;
         };
         Update: {
           id?: string;
@@ -71,6 +76,7 @@ export interface Database {
           recurrence_frequency?: "none" | "weekly" | "monthly" | null;
           recurrence_interval?: number;
           next_occurrence?: string | null;
+          asset_id?: string | null;
         };
       };
       budgets: {
@@ -107,6 +113,11 @@ export interface Database {
           name: string;
           updated_at: string;
           user_id: string | null;
+          kind: AssetKind;
+          pay_account_id: string | null;
+          billing_day: number | null;
+          cycle_end_day: number | null;
+          cycle_end_month_offset: number | null;
         };
         Insert: {
           id?: string;
@@ -115,6 +126,11 @@ export interface Database {
           name: string;
           updated_at?: string;
           user_id?: string | null;
+          kind?: AssetKind;
+          pay_account_id?: string | null;
+          billing_day?: number | null;
+          cycle_end_day?: number | null;
+          cycle_end_month_offset?: number | null;
         };
         Update: {
           id?: string;
@@ -123,6 +139,46 @@ export interface Database {
           name?: string;
           updated_at?: string;
           user_id?: string | null;
+          kind?: AssetKind;
+          pay_account_id?: string | null;
+          billing_day?: number | null;
+          cycle_end_day?: number | null;
+          cycle_end_month_offset?: number | null;
+        };
+      };
+      transfers: {
+        Row: {
+          id: string;
+          user_id: string;
+          from_asset_id: string;
+          to_asset_id: string;
+          amount: number;
+          occurred_at: string;
+          memo: string | null;
+          source: TransferSource;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          from_asset_id: string;
+          to_asset_id: string;
+          amount: number;
+          occurred_at: string;
+          memo?: string | null;
+          source?: TransferSource;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          from_asset_id?: string;
+          to_asset_id?: string;
+          amount?: number;
+          occurred_at?: string;
+          memo?: string | null;
+          source?: TransferSource;
+          created_at?: string;
         };
       };
       incomes: {
@@ -137,6 +193,7 @@ export interface Database {
           recurrence_frequency: "none" | "weekly" | "monthly" | null;
           recurrence_interval: number;
           next_occurrence: string | null;
+          asset_id: string | null;
         };
         Insert: {
           id?: string;
@@ -149,6 +206,7 @@ export interface Database {
           recurrence_frequency?: "none" | "weekly" | "monthly" | null;
           recurrence_interval?: number;
           next_occurrence?: string | null;
+          asset_id?: string | null;
         };
         Update: {
           id?: string;
@@ -161,6 +219,7 @@ export interface Database {
           recurrence_frequency?: "none" | "weekly" | "monthly" | null;
           recurrence_interval?: number;
           next_occurrence?: string | null;
+          asset_id?: string | null;
         };
       };
       savings_goals: {
@@ -298,7 +357,19 @@ export interface Database {
         };
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      asset_balances: {
+        Row: {
+          asset_id: string;
+          kind: AssetKind;
+          /** 계좌·직접 입력은 잔액, 카드는 갚을 돈(양수) */
+          balance: number;
+          pending_count: number;
+          next_billing_date: string | null;
+          next_billing_amount: number | null;
+        };
+      };
+    };
     Functions: Record<string, never>;
     Enums: Record<string, never>;
   };

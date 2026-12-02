@@ -1,4 +1,4 @@
-import type { Tables } from "./database";
+import type { Database, Tables } from "./database";
 
 export type Category = Tables<"categories">;
 export type Expense = Tables<"expenses">;
@@ -28,4 +28,12 @@ export interface AssetWithCategory extends Tables<"assets"> {
 
 export interface IncomeWithCategory extends Tables<"incomes"> {
   categories: CategoryRow | null;
+}
+
+export type Transfer = Tables<"transfers">;
+export type AssetBalance = Database["public"]["Views"]["asset_balances"]["Row"];
+
+export interface TransferWithAssets extends Transfer {
+  from_asset: { id: string; name: string } | null;
+  to_asset: { id: string; name: string } | null;
 }

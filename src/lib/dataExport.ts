@@ -22,6 +22,7 @@ const BUDGET_PERIOD_LABEL: Record<string, string> = { monthly: "월", yearly: "�
 const MARKET_LABEL: Record<string, string> = { KR: "국내", US: "해외" };
 const SIDE_LABEL: Record<string, string> = { buy: "매수", sell: "매도" };
 const EXCHANGE_LABEL: Record<string, string> = { NAS: "NASDAQ", NYS: "NYSE", AMS: "AMEX" };
+const TRANSFER_SOURCE_LABEL: Record<string, string> = { manual: "직접 기록", card_auto: "카드 자동 결제" };
 
 function recurrenceCells(freq: string | null, interval: number | null, next: string | null): CsvCell[] {
   const label = freq ? RECURRENCE_LABEL[freq] : undefined;
@@ -73,19 +74,29 @@ type ExpenseExportRow = {
   next_occurrence: string | null;
   categories: Named;
   budgets: { period: string; period_start: string } | null;
+  /** 결제 수단(지출) / 입금 계좌(수입) */
+  assets: Named;
 };
 type IncomeExportRow = Omit<ExpenseExportRow, "budgets">;
+type TransferExportRow = {
+  occurred_at: string;
+  amount: number;
+  memo: string | null;
+  source: string;
+  from_asset: Named;
+  to_asset: Named;
+};
 
 export const EXPORT_DATASETS: ExportDataset[] = [
   dataset<ExpenseExportRow>(
     "expenses",
     "지출",
-    ["날짜", "카테고리", "금액", "메모", "예산", "반복", "반복 간격", "다음 발생일"],
+    ["날짜", "카테고리", "금액", "메모", "예산", "반복", "반복 간격", "다음 발생일", "결제 수단"],
     (from, to) =>
       supabase
         .from("expenses")
         .select(
-          "occurred_at, amount, memo, recurrence_frequency, recurrence_interval, next_occurrence, categories(name), budgets(period, period_start)"
+          "occurred_at, amount, memo, recurrence_frequency, recurrence_interval, next_occurrence, categories(name), budgets(period, period_start), assets(name)"
         )
         .order("occurred_at", { ascending: false })
         .order("id")
@@ -97,16 +108,19 @@ export const EXPORT_DATASETS: ExportDataset[] = [
       r.memo ?? "",
       budgetLabel(r.budgets),
       ...recurrenceCells(r.recurrence_frequency, r.recurrence_interval, r.next_occurrence),
+      r.assets?.name ?? "",
     ]
   ),
   dataset<IncomeExportRow>(
     "incomes",
     "수입",
-    ["날짜", "카테고리", "금액", "메모", "반복", "반복 간격", "다음 발생일"],
+    ["날짜", "카테고리", "금액", "메모", "반복", "반복 간격", "다음 발생일", "입금 계좌"],
     (from, to) =>
       supabase
         .from("incomes")
-        .select("occurred_at, amount, memo, recurrence_frequency, recurrence_interval, next_occurrence, categories(name)")
+        .select(
+          "occurred_at, amount, memo, recurrence_frequency, recurrence_interval, next_occurrence, categories(name), assets(name)"
+        )
         .order("occurred_at", { ascending: false })
         .order("id")
         .range(from, to) as unknown as PageResult<IncomeExportRow>,
@@ -116,6 +130,29 @@ export const EXPORT_DATASETS: ExportDataset[] = [
       r.amount,
       r.memo ?? "",
       ...recurrenceCells(r.recurrence_frequency, r.recurrence_interval, r.next_occurrence),
+      r.assets?.name ?? "",
+    ]
+  ),
+  dataset<TransferExportRow>(
+    "transfers",
+    "이체",
+    ["날짜", "보낸 곳", "받은 곳", "금액", "메모", "구분"],
+    (from, to) =>
+      supabase
+        .from("transfers")
+        .select(
+          "occurred_at, amount, memo, source, from_asset:assets!transfers_from_asset_id_fkey(name), to_asset:assets!transfers_to_asset_id_fkey(name)"
+        )
+        .order("occurred_at", { ascending: false })
+        .order("id")
+        .range(from, to) as unknown as PageResult<TransferExportRow>,
+    (r) => [
+      r.occurred_at,
+      r.from_asset?.name ?? "",
+      r.to_asset?.name ?? "",
+      r.amount,
+      r.memo ?? "",
+      TRANSFER_SOURCE_LABEL[r.source] ?? r.source,
     ]
   ),
   dataset<{ name: string; amount: number; updated_at: string; categories: Named }>(

@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useExpenseFilters } from "@/hooks/useExpenseFilters";
-import { useExpenses, useCategories, useDeleteExpense } from "@/api/hooks";
+import { useAssets, useExpenses, useCategories, useDeleteExpense } from "@/api/hooks";
+import { isTrackedAsset } from "@/lib/assetBalance";
 import { downloadExpensesCsv } from "@/lib/csvExport";
 import type { SelectOption } from "@/components/ui";
 import { Table, Select, DateRangePicker, TableSkeleton, Modal } from "@/components/ui";
@@ -18,6 +19,10 @@ export function Expenses() {
   const { data: expenses = [], isLoading, isError, error } = useExpenses(filters);
   const { data: categories = [] } = useCategories();
   const deleteExpense = useDeleteExpense();
+  const { data: assets = [] } = useAssets();
+  // 계좌·카드 자산이 있을 때만 결제 수단 열을 보여 준다
+  const showPayment = assets.some(isTrackedAsset);
+  const assetNames = useMemo(() => new Map(assets.map((a) => [a.id, a.name])), [assets]);
 
   const sortedExpenses = useMemo(() => {
     if (!sortKey) return expenses;
@@ -71,6 +76,16 @@ export function Expenses() {
       header: "메모",
       render: (row) => row.memo || <span className="cell-muted">-</span>,
     },
+    ...(showPayment
+      ? [
+          {
+            key: "asset",
+            header: "결제 수단",
+            render: (row: ExpenseWithCategory) =>
+              (row.asset_id && assetNames.get(row.asset_id)) || <span className="cell-muted">-</span>,
+          },
+        ]
+      : []),
     {
       key: "recurrence",
       header: "반복 / 다음일",

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { resolveNextOccurrence, todayInSeoul } from "@/lib/recurrence";
-import { useCategories, useCreateIncome, useUpdateIncome } from "@/api/hooks";
+import { useAssets, useCategories, useCreateIncome, useUpdateIncome } from "@/api/hooks";
+import { assetKindOf } from "@/lib/assetBalance";
 import { Select, type SelectOption } from "@/components/ui";
 import type { IncomeWithCategory } from "@/types/domain";
 
@@ -15,6 +16,7 @@ export function IncomeForm({ initialData, onSuccess }: IncomeFormProps) {
   const [amount, setAmount] = useState<string>(initialData?.amount != null ? String(initialData.amount) : "");
   const [occurredAt, setOccurredAt] = useState<string>(initialData?.occurred_at ?? "");
   const [memo, setMemo] = useState<string>(initialData?.memo ?? "");
+  const [assetId, setAssetId] = useState<string | null>(initialData?.asset_id ?? null);
   const [recurrenceFrequency, setRecurrenceFrequency] = useState<"none" | "weekly" | "monthly">(
     (initialData?.recurrence_frequency as "none" | "weekly" | "monthly") ?? "none"
   );
@@ -24,6 +26,7 @@ export function IncomeForm({ initialData, onSuccess }: IncomeFormProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const { data: categories = [] } = useCategories();
+  const { data: assets = [] } = useAssets();
   const createIncome = useCreateIncome();
   const updateIncome = useUpdateIncome();
 
@@ -32,6 +35,14 @@ export function IncomeForm({ initialData, onSuccess }: IncomeFormProps) {
     value: c.id,
     label: c.name,
   }));
+
+  // 입금 계좌: 계좌만. 하나도 없으면 칸을 숨긴다 (이미 연결된 기록을 고칠 때는 보여 준다)
+  const accounts = assets.filter((a) => assetKindOf(a) === "account");
+  const accountOptions: SelectOption[] = [
+    { value: "", label: "선택 안 함" },
+    ...accounts.map((a) => ({ value: a.id, label: a.name })),
+  ];
+  const showAccount = accounts.length > 0 || Boolean(initialData?.asset_id);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +85,7 @@ export function IncomeForm({ initialData, onSuccess }: IncomeFormProps) {
             amount: amountNum,
             occurred_at: occurredAt,
             memo: memo.trim() || null,
+            asset_id: assetId || null,
             recurrence_frequency: freq,
             recurrence_interval: recurrenceInterval,
             next_occurrence: nextOcc,
@@ -85,6 +97,7 @@ export function IncomeForm({ initialData, onSuccess }: IncomeFormProps) {
           amount: amountNum,
           occurred_at: occurredAt,
           memo: memo.trim() || null,
+          asset_id: assetId || null,
           recurrence_frequency: freq,
           recurrence_interval: recurrenceInterval,
           next_occurrence: nextOcc,
@@ -165,6 +178,17 @@ export function IncomeForm({ initialData, onSuccess }: IncomeFormProps) {
           placeholder="메모 (선택)"
         />
       </div>
+      {showAccount && (
+        <div className="form-field">
+          <span className="form-label">입금 계좌</span>
+          <Select
+            options={accountOptions}
+            value={assetId ?? ""}
+            onChange={(v) => setAssetId(v || null)}
+            placeholder="입금 계좌 선택 (선택)"
+          />
+        </div>
+      )}
       <div className="form-field">
         <label className="form-label">반복</label>
         <Select<"none" | "weekly" | "monthly">
