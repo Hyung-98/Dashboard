@@ -6,18 +6,43 @@ import { useCategories, useSeedDefaultCategories } from "@/api/hooks";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuthUser } from "@/hooks/useAuthUser";
 
-const nav = [
-  { to: "/", label: "대시보드", icon: "chart" },
-  { to: "/expenses", label: "지출", icon: "wallet" },
-  { to: "/incomes", label: "수입", icon: "income" },
-  { to: "/budgets", label: "예산", icon: "budget" },
-  { to: "/assets", label: "자산", icon: "asset" },
-  { to: "/stocks", label: "주식", icon: "stock" },
-  { to: "/savings-goals", label: "저축 목표", icon: "goal" },
-  { to: "/categories", label: "카테고리", icon: "category" },
-  { to: "/report", label: "리포트", icon: "report" },
-  { to: "/settings", label: "설정", icon: "settings" },
+interface NavItem {
+  to: string;
+  label: string;
+  icon: string;
+}
+
+/** 사용자가 묻는 질문 단위로 묶은 메뉴. 설정은 맨 아래 따로 둔다. */
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+  {
+    title: "한눈에",
+    items: [
+      { to: "/", label: "대시보드", icon: "chart" },
+      { to: "/report", label: "리포트", icon: "report" },
+    ],
+  },
+  {
+    title: "기록",
+    items: [
+      { to: "/expenses", label: "지출", icon: "wallet" },
+      { to: "/incomes", label: "수입", icon: "income" },
+      { to: "/transfers", label: "이체", icon: "transfer" },
+    ],
+  },
+  {
+    title: "계획",
+    items: [
+      { to: "/budgets", label: "예산", icon: "budget" },
+      { to: "/savings-goals", label: "저축 목표", icon: "goal" },
+    ],
+  },
+  {
+    title: "자산",
+    items: [{ to: "/assets", label: "자산", icon: "asset" }],
+  },
 ];
+
+const SETTINGS_ITEM: NavItem = { to: "/settings", label: "설정", icon: "settings" };
 
 // const pathToTitle: Record<string, string> = {
 //   "/": "대시보드",
@@ -131,6 +156,13 @@ function NavIcon({ name }: { name: string }) {
         >
           <polyline points="22 6 13.5 14.5 8.5 9.5 2 18" />
           <path d="M16 6h6v6" />
+        </svg>
+      );
+    case "transfer":
+      return (
+        <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2">
+          <path d="M4 8h14l-4-4" />
+          <path d="M20 16H6l4 4" />
         </svg>
       );
     case "category":
@@ -265,15 +297,40 @@ export function Layout({ children }: LayoutProps) {
           </button>
         </div>
         <ul className="app-nav-list">
-          {nav.map(({ to, label, icon }) => (
-            <li key={to}>
-              <Link to={to} onClick={closeNav} className={location.pathname === to ? "active" : ""}>
-                <NavIcon name={icon} />
-                {label}
-              </Link>
+          {NAV_GROUPS.map((group) => (
+            <li key={group.title} className="nav-group">
+              <span className="nav-group-title" id={`nav-group-${group.title}`}>
+                {group.title}
+              </span>
+              <ul aria-labelledby={`nav-group-${group.title}`}>
+                {group.items.map(({ to, label, icon }) => (
+                  <li key={to}>
+                    <Link
+                      to={to}
+                      onClick={closeNav}
+                      className={location.pathname === to ? "active" : ""}
+                      aria-current={location.pathname === to ? "page" : undefined}
+                    >
+                      <NavIcon name={icon} />
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
           <li className="nav-divider">
+            <Link
+              to={SETTINGS_ITEM.to}
+              onClick={closeNav}
+              className={location.pathname === SETTINGS_ITEM.to ? "active" : ""}
+              aria-current={location.pathname === SETTINGS_ITEM.to ? "page" : undefined}
+            >
+              <NavIcon name={SETTINGS_ITEM.icon} />
+              {SETTINGS_ITEM.label}
+            </Link>
+          </li>
+          <li className="nav-logout">
             <button
               type="button"
               onClick={() => {

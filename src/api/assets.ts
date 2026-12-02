@@ -60,7 +60,7 @@ export async function fetchRecentTransfers(): Promise<TransferWithAssets[]> {
   const { data, error } = await supabase
     .from("transfers")
     .select(
-      "*, from_asset:assets!transfers_from_asset_id_fkey(id, name), to_asset:assets!transfers_to_asset_id_fkey(id, name)"
+      "*, from_asset:assets!transfers_from_asset_id_fkey(id, name, kind), to_asset:assets!transfers_to_asset_id_fkey(id, name, kind)"
     )
     .order("occurred_at", { ascending: false })
     .order("created_at", { ascending: false })

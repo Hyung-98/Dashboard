@@ -43,7 +43,8 @@ export function ExpenseForm({ initialData, onSuccess }: ExpenseFormProps) {
   }));
 
   // 결제 수단: 계좌·카드. 하나도 없으면 칸을 숨긴다 (이미 연결된 기록을 고칠 때는 보여 준다)
-  const paymentAssets = assets.filter(isTrackedAsset);
+  // 저축 계좌는 지출 결제 수단이 될 수 없다 (DB 트리거로도 막는다)
+  const paymentAssets = assets.filter((a) => isTrackedAsset(a) && assetKindOf(a) !== "savings");
   const paymentOptions: SelectOption[] = [
     { value: "", label: "선택 안 함" },
     ...paymentAssets.map((a) => ({

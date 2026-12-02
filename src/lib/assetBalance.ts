@@ -57,3 +57,104 @@ export function assetCompositionByCategory<T extends AssetLike & { categories?: 
   // 음수(마이너스 통장)는 원형 차트에 그릴 수 없어 뺀다. 직접 입력 자산은 0 이상이라 기존과 같다.
   return [...byCat.entries()].filter(([, v]) => v >= 0).map(([name, value]) => ({ name, value }));
 }
+
+/** 입출금 계좌 또는 저축 계좌 (잔액을 기록으로 계산하는 계좌) */
+export function isBankAccount(asset: { kind?: AssetKind | null }): boolean {
+  const kind = assetKindOf(asset);
+  return kind === "account" || kind === "savings";
+}
+
+export interface MoneySummary {
+  /** 순자산 = 입출금 + 저축 + 직접 입력 + 주식 − 카드값 */
+  net: number;
+  /** 쓸 수 있는 돈 = 입출금 계좌 − 카드값 */
+  spendable: number;
+  /** 모은 돈 = 저축 계좌 합계 */
+  saved: number;
+  /** 직접 입력 자산 합계 */
+  other: number;
+  /** 주식 평가금액 */
+  stock: number;
+  /** 카드 갚을 돈 (양수) */
+  cardDebt: number;
+  hasSpendingAccount: boolean;
+  hasSavingsAccount: boolean;
+}
+
+/** 자산 화면과 대시보드가 같이 쓰는 돈 요약 */
+export function moneySummary(
+  assets: AssetLike[],
+  balances: Map<string, AssetBalance>,
+  stockValue: number
+): MoneySummary {
+  let account = 0;
+  let saved = 0;
+  let other = 0;
+  let cardDebt = 0;
+  let hasSpendingAccount = false;
+  let hasSavingsAccount = false;
+  for (const a of assets) {
+    const v = signedAssetValue(a, balances);
+    switch (assetKindOf(a)) {
+      case "account":
+        account += v;
+        hasSpendingAccount = true;
+        break;
+      case "savings":
+        saved += v;
+        hasSavingsAccount = true;
+        break;
+      case "card":
+        cardDebt -= v;
+        break;
+      default:
+        other += v;
+    }
+  }
+  const spendable = account - cardDebt;
+  return {
+    net: spendable + saved + other + stockValue,
+    spendable,
+    saved,
+    other,
+    stock: stockValue,
+    cardDebt,
+    hasSpendingAccount,
+    hasSavingsAccount,
+  };
+}
+
+export type AssetTab = "spending" | "savings" | "invest" | "other";
+
+/** 자산이 들어갈 탭 (투자 탭은 주식 화면) */
+export function assetTabOf(asset: { kind?: AssetKind | null }): Exclude<AssetTab, "invest"> {
+  switch (assetKindOf(asset)) {
+    case "account":
+    case "card":
+      return "spending";
+    case "savings":
+      return "savings";
+    default:
+      return "other";
+  }
+}
+
+export interface GoalProgress {
+  /** 모은 금액: 연결된 저축 계좌가 있으면 그 잔액 합, 없으면 직접 입력한 current_amount */
+  current: number;
+  /** 연결된 저축 계좌 */
+  linked: { id: string; name: string }[];
+}
+
+export function goalProgress(
+  goal: { id: string; current_amount: number | string },
+  assets: (AssetLike & { name: string; savings_goal_id?: string | null })[],
+  balances: Map<string, AssetBalance>
+): GoalProgress {
+  const linked = assets.filter((a) => assetKindOf(a) === "savings" && a.savings_goal_id === goal.id);
+  if (linked.length === 0) return { current: Number(goal.current_amount), linked: [] };
+  return {
+    current: linked.reduce((sum, a) => sum + signedAssetValue(a, balances), 0),
+    linked: linked.map((a) => ({ id: a.id, name: a.name })),
+  };
+}

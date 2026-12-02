@@ -11,7 +11,12 @@ const typeLabels: Record<string, string> = {
   income: "수입",
 };
 
-export function Categories() {
+export interface CategoriesProps {
+  /** 설정 화면 안에 들어갈 때: 페이지 제목(h1) 대신 소제목을 쓴다 */
+  embedded?: boolean;
+}
+
+export function Categories({ embedded = false }: CategoriesProps = {}) {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const { data: categories = [], isLoading, isError, error } = useCategories();
@@ -62,8 +67,8 @@ export function Categories() {
 
   return (
     <div>
-      <header className="page-header">
-        <h1>카테고리 관리</h1>
+      <header className={embedded ? "section-head" : "page-header"}>
+        {embedded ? <h2>카테고리</h2> : <h1>카테고리 관리</h1>}
         <button type="button" className="btn-primary" onClick={() => setAddModalOpen(true)}>
           카테고리 추가
         </button>

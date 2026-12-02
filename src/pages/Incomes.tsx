@@ -21,7 +21,7 @@ export function Incomes() {
   const deleteIncome = useDeleteIncome();
   const { data: assets = [] } = useAssets();
   // 계좌 자산이 있을 때만 입금 계좌 열을 보여 준다
-  const showAccount = assets.some((a) => assetKindOf(a) === "account");
+  const showAccount = assets.some((a) => assetKindOf(a) === "account" || assetKindOf(a) === "savings");
   const assetNames = useMemo(() => new Map(assets.map((a) => [a.id, a.name])), [assets]);
 
   const columns: Column<IncomeWithCategory>[] = [

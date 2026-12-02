@@ -16,7 +16,13 @@ import {
 import { fetchIncomes, createIncome, updateIncome, deleteIncome } from "./incomes";
 import { fetchStockHoldings, createStockHolding, updateStockHolding, deleteStockHolding } from "./stocks";
 import { fetchStockTransactions, createStockTransaction, deleteStockTransaction } from "./stockTransactions";
-import { fetchSavingsGoals, createSavingsGoal, updateSavingsGoal, deleteSavingsGoal } from "./savingsGoals";
+import {
+  fetchSavingsGoals,
+  createSavingsGoal,
+  updateSavingsGoal,
+  deleteSavingsGoal,
+  linkSavingsAccounts,
+} from "./savingsGoals";
 import { fetchPortfolioTargets, upsertPortfolioTargets } from "./portfolioTargets";
 import { getCurrentPrices, priceKey } from "./stockPrice";
 import type { StockHolding } from "@/types/domain";
@@ -401,12 +407,27 @@ export function useUpdateSavingsGoal() {
   });
 }
 
+/** 목표에 저축 계좌를 연결·해제한다 (assets.savings_goal_id) */
+export function useLinkSavingsAccounts() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ goalId, assetIds, currentlyLinked }: { goalId: string; assetIds: string[]; currentlyLinked: string[] }) =>
+      linkSavingsAccounts(goalId, assetIds, currentlyLinked),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.assets() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.savingsGoals() });
+    },
+  });
+}
+
 export function useDeleteSavingsGoal() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteSavingsGoal,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.savingsGoals() });
+      // 연결됐던 저축 계좌의 savings_goal_id가 NULL이 된다
+      queryClient.invalidateQueries({ queryKey: queryKeys.assets() });
     },
   });
 }

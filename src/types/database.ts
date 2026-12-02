@@ -7,8 +7,8 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type CategoryType = "expense" | "asset" | "income";
 export type BudgetPeriod = "monthly" | "yearly";
 export type StockMarket = "KR" | "US";
-/** manual: 직접 입력, account: 잔액 자동 계산, card: 갚을 돈 자동 계산 */
-export type AssetKind = "manual" | "account" | "card";
+/** manual: 직접 입력, account: 입출금 계좌, savings: 저축 계좌, card: 신용카드 (account·savings·card는 기록에서 자동 계산) */
+export type AssetKind = "manual" | "account" | "savings" | "card";
 export type TransferSource = "manual" | "card_auto";
 
 export interface Database {
@@ -118,6 +118,8 @@ export interface Database {
           billing_day: number | null;
           cycle_end_day: number | null;
           cycle_end_month_offset: number | null;
+          /** 저축 계좌 전용: 연결한 저축 목표 */
+          savings_goal_id: string | null;
         };
         Insert: {
           id?: string;
@@ -131,6 +133,7 @@ export interface Database {
           billing_day?: number | null;
           cycle_end_day?: number | null;
           cycle_end_month_offset?: number | null;
+          savings_goal_id?: string | null;
         };
         Update: {
           id?: string;
@@ -144,6 +147,7 @@ export interface Database {
           billing_day?: number | null;
           cycle_end_day?: number | null;
           cycle_end_month_offset?: number | null;
+          savings_goal_id?: string | null;
         };
       };
       transfers: {

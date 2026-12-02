@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useSavingsGoals, useDeleteSavingsGoal } from "@/api/hooks";
+import { useAssetBalances, useAssets, useSavingsGoals, useDeleteSavingsGoal } from "@/api/hooks";
+import { balanceMap, goalProgress } from "@/lib/assetBalance";
 import type { SavingsGoal } from "@/api/savingsGoals";
 import { Table, TableSkeleton, Modal, Meter } from "@/components/ui";
 import { won } from "@/lib/format";
@@ -16,12 +17,29 @@ export function SavingsGoals() {
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const { data: goals = [], isLoading, isError, error } = useSavingsGoals();
   const deleteGoal = useDeleteSavingsGoal();
+  const { data: assets = [] } = useAssets();
+  const { data: balanceRows = [] } = useAssetBalances();
+  const balances = useMemo(() => balanceMap(balanceRows), [balanceRows]);
+  // 저축 계좌를 연결한 목표는 그 잔액 합이 모은 금액이다
+  const progressOf = (goal: SavingsGoal) => goalProgress(goal, assets, balances);
 
   const columns: Column<SavingsGoal>[] = [
     {
       key: "name",
       header: "목표 이름",
-      render: (row) => row.name,
+      render: (row) => {
+        const { linked } = progressOf(row);
+        return (
+          <span>
+            {row.name}
+            {linked.length > 0 && (
+              <span className="cell-muted" style={{ display: "block", fontSize: "0.8125rem" }}>
+                {linked.map((a) => a.name).join(", ")} 잔액으로 계산
+              </span>
+            )}
+          </span>
+        );
+      },
     },
     {
       key: "target_amount",
@@ -33,13 +51,13 @@ export function SavingsGoals() {
       key: "current_amount",
       header: "모은 금액",
       align: "right",
-      render: (row) => won(Number(row.current_amount)),
+      render: (row) => won(progressOf(row).current),
     },
     {
       key: "progress",
       header: "진행률",
       render: (row) => {
-        const pct = progressPercent(Number(row.current_amount), Number(row.target_amount));
+        const pct = progressPercent(progressOf(row).current, Number(row.target_amount));
         return <Meter percent={pct} label={`${row.name} 달성률`} />;
       },
     },
@@ -71,10 +89,11 @@ export function SavingsGoals() {
   ];
 
   const summary = useMemo(() => {
-    const saved = goals.reduce((s, g) => s + Number(g.current_amount), 0);
-    const done = goals.filter((g) => Number(g.target_amount) > 0 && Number(g.current_amount) >= Number(g.target_amount)).length;
+    const currents = goals.map((g) => goalProgress(g, assets, balances).current);
+    const saved = currents.reduce((s, v) => s + v, 0);
+    const done = goals.filter((g, i) => Number(g.target_amount) > 0 && (currents[i] ?? 0) >= Number(g.target_amount)).length;
     return { saved, done, count: goals.length };
-  }, [goals]);
+  }, [goals, assets, balances]);
 
   if (isError) {
     return (

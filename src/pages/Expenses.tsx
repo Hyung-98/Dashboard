@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useExpenseFilters } from "@/hooks/useExpenseFilters";
 import { useAssets, useExpenses, useCategories, useDeleteExpense } from "@/api/hooks";
-import { isTrackedAsset } from "@/lib/assetBalance";
+import { assetKindOf, isTrackedAsset } from "@/lib/assetBalance";
 import { downloadExpensesCsv } from "@/lib/csvExport";
 import type { SelectOption } from "@/components/ui";
 import { Table, Select, DateRangePicker, TableSkeleton, Modal } from "@/components/ui";
@@ -21,7 +21,7 @@ export function Expenses() {
   const deleteExpense = useDeleteExpense();
   const { data: assets = [] } = useAssets();
   // 계좌·카드 자산이 있을 때만 결제 수단 열을 보여 준다
-  const showPayment = assets.some(isTrackedAsset);
+  const showPayment = assets.some((a) => isTrackedAsset(a) && assetKindOf(a) !== "savings");
   const assetNames = useMemo(() => new Map(assets.map((a) => [a.id, a.name])), [assets]);
 
   const sortedExpenses = useMemo(() => {

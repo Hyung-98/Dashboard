@@ -37,10 +37,11 @@ export function IncomeForm({ initialData, onSuccess }: IncomeFormProps) {
   }));
 
   // 입금 계좌: 계좌만. 하나도 없으면 칸을 숨긴다 (이미 연결된 기록을 고칠 때는 보여 준다)
-  const accounts = assets.filter((a) => assetKindOf(a) === "account");
+  // 입출금·저축 계좌 모두 입금받을 수 있다 (저축 계좌는 이자 등)
+  const accounts = assets.filter((a) => assetKindOf(a) === "account" || assetKindOf(a) === "savings");
   const accountOptions: SelectOption[] = [
     { value: "", label: "선택 안 함" },
-    ...accounts.map((a) => ({ value: a.id, label: a.name })),
+    ...accounts.map((a) => ({ value: a.id, label: assetKindOf(a) === "savings" ? `${a.name} (저축)` : a.name })),
   ];
   const showAccount = accounts.length > 0 || Boolean(initialData?.asset_id);
 
