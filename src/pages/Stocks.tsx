@@ -6,7 +6,8 @@ import {
   useStockTransactions,
   useDeleteStockTransaction,
 } from "@/api/hooks";
-import { priceKey } from "@/api/stockPrice";
+import { marketCurrency } from "@/api/stockPrice";
+import { formatStockMoney, valuateHolding, type HoldingValuation } from "@/lib/stockValuation";
 import type { StockTransaction } from "@/api/stockTransactions";
 import { Table, TableSkeleton, Modal } from "@/components/ui";
 import { StockForm, StockTransactionForm } from "@/components/forms";
@@ -14,18 +15,8 @@ import { PortfolioAllocationCharts } from "@/components/PortfolioAllocationChart
 import type { Column } from "@/components/ui";
 import type { StockHolding } from "@/types/domain";
 
-function formatStockMoney(value: number, market: "KR" | "US"): string {
-  const str = value.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  return market === "US" ? `$${str}` : `${str}원`;
-}
-
-/** 정렬 비교용 값 반환. 계산 컬럼(market_value, pnl, current_price, percentage)은 prices 기준. */
-function getSortValue(
-  sortKey: string,
-  row: StockHolding,
-  prices: Record<string, number | null>,
-  totalValue: number
-): string | number {
+/** 정렬 비교용 값 반환. 금액 비교는 통화가 섞이지 않도록 원화 환산값 기준. */
+function getSortValue(sortKey: string, row: StockHolding, v: HoldingValuation, totalValueKRW: number): string | number {
   switch (sortKey) {
     case "name":
       return (row.name?.trim() || row.symbol) ?? "";
@@ -35,30 +26,14 @@ function getSortValue(
       return Number(row.quantity);
     case "average_buy_price":
       return Number(row.average_buy_price);
-    case "current_price": {
-      const key = priceKey(row.market, row.symbol);
-      return prices[key] ?? 0;
-    }
-    case "market_value": {
-      const key = priceKey(row.market, row.symbol);
-      const price = prices[key];
-      if (price == null) return 0;
-      return price * Number(row.quantity);
-    }
-    case "pnl": {
-      const key = priceKey(row.market, row.symbol);
-      const price = prices[key];
-      const costBasis = Number(row.quantity) * Number(row.average_buy_price);
-      if (price == null) return 0;
-      return price * Number(row.quantity) - costBasis;
-    }
-    case "percentage": {
-      const key = priceKey(row.market, row.symbol);
-      const price = prices[key];
-      if (price == null || totalValue === 0) return 0;
-      const marketValue = price * Number(row.quantity);
-      return (marketValue / totalValue) * 100;
-    }
+    case "current_price":
+      return v.currentPrice ?? 0;
+    case "market_value":
+      return v.marketValueKRW ?? 0;
+    case "pnl":
+      return v.profitPct ?? 0;
+    case "percentage":
+      return totalValueKRW > 0 && v.marketValueKRW != null ? (v.marketValueKRW / totalValueKRW) * 100 : 0;
     default:
       return ((row as unknown as Record<string, unknown>)[sortKey] as string | number) ?? "";
   }
@@ -69,12 +44,28 @@ export function Stocks() {
   const [editingHolding, setEditingHolding] = useState<StockHolding | null>(null);
   const [txModalOpen, setTxModalOpen] = useState(false);
   const { data: holdings = [], isLoading, isError, error } = useStockHoldings();
-  const { data: prices = {}, isLoading: pricesLoading } = useStockPrices(holdings);
+  const { data: quotes = {}, isLoading: pricesLoading } = useStockPrices(holdings);
   const { data: transactions = [], isLoading: txLoading } = useStockTransactions();
   const deleteStockHolding = useDeleteStockHolding();
   const deleteStockTransaction = useDeleteStockTransaction();
   const [sortKey, setSortKey] = useState<string | null>("name");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+
+  const valuations = useMemo(
+    () => new Map(holdings.map((h) => [h.id, valuateHolding(h, quotes)])),
+    [holdings, quotes]
+  );
+  const totalValueKRW = useMemo(() => {
+    let sum = 0;
+    for (const v of valuations.values()) sum += v.marketValueKRW ?? 0;
+    return sum;
+  }, [valuations]);
+
+  const missingFxCount = useMemo(() => {
+    let n = 0;
+    for (const v of valuations.values()) if (v.currentPrice != null && v.marketValueKRW == null) n += 1;
+    return n;
+  }, [valuations]);
 
   const columns: Column<StockHolding>[] = useMemo(
     () => [
@@ -100,18 +91,17 @@ export function Stocks() {
         key: "average_buy_price",
         header: "평균 매수가",
         sortable: true,
-        render: (row) => formatStockMoney(Number(row.average_buy_price), row.market),
+        render: (row) => formatStockMoney(Number(row.average_buy_price), marketCurrency(row.market)),
       },
       {
         key: "current_price",
         header: "현재가",
         sortable: true,
         render: (row) => {
-          const key = priceKey(row.market, row.symbol);
-          const price = prices[key];
           if (pricesLoading) return "…";
-          if (price == null) return "-";
-          return formatStockMoney(price, row.market);
+          const v = valuations.get(row.id);
+          if (v?.currentPrice == null) return "-";
+          return formatStockMoney(v.currentPrice, v.currency);
         },
       },
       {
@@ -119,11 +109,17 @@ export function Stocks() {
         header: "평가금액",
         sortable: true,
         render: (row) => {
-          const key = priceKey(row.market, row.symbol);
-          const price = prices[key];
-          if (price == null) return "-";
-          const value = price * Number(row.quantity);
-          return formatStockMoney(value, row.market);
+          const v = valuations.get(row.id);
+          if (v?.marketValue == null) return "-";
+          const main = formatStockMoney(v.marketValue, v.currency);
+          if (v.currency === "KRW" || v.marketValueKRW == null) return main;
+          return (
+            <span>
+              {main}
+              <br />
+              <small style={{ color: "var(--color-text-secondary)" }}>≈ {formatStockMoney(Math.round(v.marketValueKRW), "KRW")}</small>
+            </span>
+          );
         },
       },
       {
@@ -131,18 +127,13 @@ export function Stocks() {
         header: "손익",
         sortable: true,
         render: (row) => {
-          const key = priceKey(row.market, row.symbol);
-          const price = prices[key];
-          const costBasis = Number(row.quantity) * Number(row.average_buy_price);
-          if (price == null) return "-";
-          const marketValue = price * Number(row.quantity);
-          const profit = marketValue - costBasis;
-          const pct = costBasis > 0 ? (profit / costBasis) * 100 : 0;
-          const sign = profit >= 0 ? "" : "-";
-          const absStr = Math.abs(profit).toLocaleString(undefined, { maximumFractionDigits: 2 });
-          const amountStr = row.market === "US" ? `$${absStr}` : `${absStr}원`;
+          const v = valuations.get(row.id);
+          if (v?.profit == null) return "-";
+          const sign = v.profit >= 0 ? "" : "-";
+          const amountStr = formatStockMoney(Math.abs(v.profit), v.currency);
+          const pct = v.profitPct ?? 0;
           return (
-            <span className={profit >= 0 ? "text-trend-up" : "text-trend-down"}>
+            <span className={v.profit >= 0 ? "text-trend-up" : "text-trend-down"}>
               {sign}
               {amountStr} ({pct >= 0 ? "+" : ""}
               {pct.toFixed(1)}%)
@@ -155,18 +146,9 @@ export function Stocks() {
         header: "비중",
         sortable: true,
         render: (row) => {
-          const totalValue = holdings.reduce((sum, h) => {
-            const key = priceKey(h.market, h.symbol);
-            const price = prices[key];
-            if (price == null) return sum;
-            return sum + price * Number(h.quantity);
-          }, 0);
-          const key = priceKey(row.market, row.symbol);
-          const price = prices[key];
-          if (price == null || totalValue === 0) return "-";
-          const marketValue = price * Number(row.quantity);
-          const pct = (marketValue / totalValue) * 100;
-          return `${pct.toFixed(2)}%`;
+          const v = valuations.get(row.id);
+          if (v?.marketValueKRW == null || totalValueKRW === 0) return "-";
+          return `${((v.marketValueKRW / totalValueKRW) * 100).toFixed(2)}%`;
         },
       },
       {
@@ -190,23 +172,14 @@ export function Stocks() {
         ),
       },
     ],
-    [prices, pricesLoading, deleteStockHolding, holdings]
+    [valuations, totalValueKRW, pricesLoading, deleteStockHolding]
   );
-
-  const totalValue = useMemo(() => {
-    return holdings.reduce((sum, h) => {
-      const key = priceKey(h.market, h.symbol);
-      const price = prices[key];
-      if (price == null) return sum;
-      return sum + price * Number(h.quantity);
-    }, 0);
-  }, [holdings, prices]);
 
   const sortedHoldings = useMemo(() => {
     if (!sortKey) return holdings;
     const sorted = [...holdings].sort((a, b) => {
-      const aVal = getSortValue(sortKey, a, prices, totalValue);
-      const bVal = getSortValue(sortKey, b, prices, totalValue);
+      const aVal = getSortValue(sortKey, a, valuations.get(a.id)!, totalValueKRW);
+      const bVal = getSortValue(sortKey, b, valuations.get(b.id)!, totalValueKRW);
       if (typeof aVal === "number" && typeof bVal === "number") {
         return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
       }
@@ -215,7 +188,7 @@ export function Stocks() {
       return sortDirection === "asc" ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr);
     });
     return sorted;
-  }, [holdings, sortKey, sortDirection, prices, totalValue]);
+  }, [holdings, sortKey, sortDirection, valuations, totalValueKRW]);
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
@@ -260,7 +233,7 @@ export function Stocks() {
       </Modal>
       <PortfolioAllocationCharts
         holdings={holdings}
-        prices={prices}
+        quotes={quotes}
         pricesLoading={pricesLoading}
       />
       {isLoading ? (
@@ -275,6 +248,12 @@ export function Stocks() {
           sortDirection={sortDirection}
           onSort={handleSort}
         />
+      )}
+
+      {!pricesLoading && missingFxCount > 0 && (
+        <p role="note" style={{ marginTop: "0.5rem", fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
+          해외 종목 {missingFxCount}개는 환율 정보를 받지 못해 원화 합계·비중 계산에서 제외되었습니다.
+        </p>
       )}
 
       <section style={{ marginTop: "2rem" }} aria-label="거래 내역">
@@ -314,7 +293,7 @@ export function Stocks() {
               {
                 key: "price",
                 header: "단가",
-                render: (row) => formatStockMoney(Number(row.price), row.market),
+                render: (row) => formatStockMoney(Number(row.price), marketCurrency(row.market)),
               },
               {
                 key: "memo",

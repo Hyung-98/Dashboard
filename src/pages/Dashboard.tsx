@@ -19,7 +19,7 @@ import { CSS } from "@dnd-kit/utilities";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
 import { useExpenses, useIncomes, useBudgets, useAssets, useStockHoldings, useStockPrices, useSavingsGoals } from "@/api/hooks";
-import { priceKey } from "@/api/stockPrice";
+import { totalMarketValueKRW } from "@/lib/stockValuation";
 import { useTheme } from "@/contexts/ThemeContext";
 import { CardSkeleton, DateRangePicker, Select, type SelectOption } from "@/components/ui";
 import { getBudgetAlertEnabled, getDefaultChartPeriod } from "@/lib/settings";
@@ -365,7 +365,7 @@ export function Dashboard() {
   const { data: budgets = [], isLoading: budgetsLoading } = useBudgets();
   const { data: assets = [], isLoading: assetsLoading } = useAssets();
   const { data: holdings = [], isLoading: holdingsLoading } = useStockHoldings();
-  const { data: prices = {}, isLoading: pricesLoading } = useStockPrices(holdings);
+  const { data: quotes = {}, isLoading: pricesLoading } = useStockPrices(holdings);
   const { data: savingsGoals = [], isLoading: savingsGoalsLoading } = useSavingsGoals();
 
   function isExpenseInBudgetPeriod(occurredAt: string, periodStart: string, period: "monthly" | "yearly"): boolean {
@@ -427,14 +427,8 @@ export function Dashboard() {
     return Object.entries(byCat).map(([name, value]) => ({ name, value }));
   }, [assets]);
 
-  const totalStockValue = useMemo(() => {
-    let sum = 0;
-    for (const h of holdings) {
-      const p = prices[priceKey(h.market, h.symbol)];
-      if (p != null) sum += p * Number(h.quantity);
-    }
-    return sum;
-  }, [holdings, prices]);
+  // 미국 주식은 원화 환산가 기준으로 합산 (달러 가격을 원으로 더하지 않음)
+  const totalStockValue = useMemo(() => totalMarketValueKRW(holdings, quotes), [holdings, quotes]);
 
   const assetChartData = useMemo(() => {
     const base = [...assetCategoryData];

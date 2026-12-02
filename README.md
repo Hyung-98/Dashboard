@@ -191,6 +191,10 @@ KR 종목 현재가를 사용하려면 [한국투자증권 KIS API](https://apip
 
 미배포 또는 Secrets 미설정 시 KR 종목 현재가/평가금액은 표시되지 않습니다.
 
+**인증** — 로그인한 사용자(익명 로그인 포함)의 세션 토큰이 있어야 호출할 수 있습니다. 공개 anon 키만으로 호출하면 401을 돌려줍니다.
+
+**응답 형식** — `items` 요청 시 `quotes`에 종목별 `{ price, currency, krwPrice }`를 돌려줍니다. KR은 `currency: "KRW"`, US는 `currency: "USD"`이고 `krwPrice`는 당일환율(`t_rate`)로 환산한 원화 가격입니다(환율을 못 받으면 `null`). 구버전 호환용 `prices`에는 각 시장 통화 기준 가격(KR=원, US=달러)이 들어갑니다. 이 형식을 쓰려면 함수를 다시 배포해야 하며, 재배포 전에는 US 종목이 원화 합계·비중에서 제외됩니다.
+
 ### 스키마 요약
 
 | 마이그레이션                                      | 내용                                  |
@@ -207,8 +211,10 @@ KR 종목 현재가를 사용하려면 [한국투자증권 KIS API](https://apip
 | `20260211161500_portfolio_targets.sql`            | portfolio_targets (포트폴리오 목표 비중) |
 | `20260212161300_fix_categories_rls.sql`           | categories RLS 정책 수정              |
 | `20260212161700_add_exchange_column.sql`          | stock_holdings exchange 컬럼 추가     |
+| `20261202012855_security_fixes.sql`               | categories 사용자별 전환(user_id·RLS), KIS 토큰 함수 실행 권한 회수 |
+| `20261202020000_drop_check_email_exists.sql`     | 이메일 중복 확인 RPC 제거 (가입 여부 노출 방지) |
 
-**테이블**: categories(카테고리), expenses(지출), budgets(예산), assets(자산), incomes(수입), stock_holdings(주식 보유), savings_goals(저축 목표), stock_transactions(주식 거래), portfolio_targets(포트폴리오 목표 비중).
+**테이블**: categories(카테고리, 사용자별), expenses(지출), budgets(예산), assets(자산), incomes(수입), stock_holdings(주식 보유), savings_goals(저축 목표), stock_transactions(주식 거래), portfolio_targets(포트폴리오 목표 비중).
 RLS로 `auth.uid()` = `user_id` 기준 사용자별 데이터 격리.
 
 ### 마이그레이션 적용
@@ -235,7 +241,7 @@ npx supabase db push
 
 ### 인증
 
-- **이메일/비밀번호** 로그인·회원가입. 회원가입 시 비밀번호 강도·비밀번호 확인·이메일 중복 확인·약관 동의 적용.
+- **이메일/비밀번호** 로그인·회원가입. 회원가입 시 비밀번호 강도·비밀번호 확인·약관 동의 적용. 가입 여부가 노출되지 않도록 이메일 중복 확인 기능은 제공하지 않으며, 이미 가입된 이메일에도 같은 안내를 보여 줌.
 - **익명으로 체험하기**: 로그인 화면에서 계정 없이 체험 가능. 아래에서 Supabase Anonymous 제공자를 켜야 동작합니다.
 - **CAPTCHA 보호**: 배포 시 Cloudflare Turnstile을 통한 봇/남용 방지. 개발 환경에서는 환경 변수로 비활성화 가능.
 
@@ -256,9 +262,9 @@ npx supabase db push
 
 | 기능                | 설명                                                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **인증**            | 로그인/회원가입, 한글 에러 메시지, 비밀번호 강도·확인·이메일 중복 확인·약관 동의, 익명 로그인                                             |
+| **인증**            | 로그인/회원가입, 한글 에러 메시지, 비밀번호 강도·확인·약관 동의, 익명 로그인                                             |
 | **복합 필터 + URL** | `useExpenseFilters` / `useIncomeFilters`로 날짜·카테고리·금액 필터를 URL 쿼리와 동기화                                                    |
-| **주식**            | 보유 종목(종목코드·시장 KR/US·수량·평균매수가) 등록, 미국 종목 시세(Alpha Vantage) 연동, 평가금액·손익 표시, 거래 내역, 포트폴리오 리밸런싱 차트(현재 비중·목표 비중 도넛 차트), 대시보드 요약·자산 파이 반영 |
+| **주식**            | 보유 종목(종목코드·시장 KR/US·수량·평균매수가) 등록, KR·US 시세(KIS API) 연동, 평가금액·손익 표시(US 종목은 달러 기준, 합계·비중은 원화 환산), 거래 내역, 포트폴리오 리밸런싱 차트(현재 비중·목표 비중 도넛 차트), 대시보드 요약·자산 파이 반영 |
 | **리포트**          | 기간별 수입/지출 요약 및 차트, 지출 내역 CSV 내보내기                                                                                    |
 | **테마**            | 라이트/다크 모드 전환, localStorage에 설정 저장 (`src/contexts/ThemeContext.tsx`)                                                         |
 | **설정**            | 예산 초과 알림, 기본 차트 기간, 테마 선택 — localStorage 저장                                                                            |

@@ -29,8 +29,6 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [emailCheckStatus, setEmailCheckStatus] = useState<null | "checking" | "available" | "taken" | "error">(null);
-  const [emailCheckedAt, setEmailCheckedAt] = useState("");
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const captchaRef = useRef<TurnstileInstance | null>(null);
@@ -41,32 +39,6 @@ export function Login() {
   const captchaSiteKey = import.meta.env.VITE_CAPTCHA_SITE_KEY;
   const captchaEnabled = import.meta.env.VITE_CAPTCHA_ENABLED === "true" && captchaSiteKey;
 
-  const handleCheckEmailDuplicate = async () => {
-    const emailError = validateEmail(email);
-    if (emailError) {
-      setError(emailError);
-      return;
-    }
-    setError(null);
-    setEmailCheckStatus("checking");
-    try {
-      const { data, error: rpcError } = await supabase.rpc("check_email_exists", {
-        check_email: email.trim().toLowerCase(),
-      } as never);
-      if (rpcError) {
-        setEmailCheckStatus("error");
-        setError("중복 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
-        return;
-      }
-      setEmailCheckedAt(email.trim().toLowerCase());
-      setEmailCheckStatus(data ? "taken" : "available");
-      if (data) setError("이미 사용 중인 이메일입니다.");
-    } catch {
-      setEmailCheckStatus("error");
-      setError("중복 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -76,15 +48,6 @@ export function Login() {
       const emailError = validateEmail(email);
       if (emailError) {
         setError(emailError);
-        return;
-      }
-      const normalizedEmail = email.trim().toLowerCase();
-      if (emailCheckedAt !== normalizedEmail || emailCheckStatus === "taken") {
-        setError("이메일 중복 확인을 해 주세요.");
-        return;
-      }
-      if (emailCheckStatus !== "available") {
-        setError("이메일 중복 확인을 해 주세요.");
         return;
       }
       const passwordError = validatePasswordStrength(password);
@@ -123,7 +86,11 @@ export function Login() {
           ...(captchaEnabled && captchaToken ? { options: { captchaToken } } : {}),
         });
         if (signUpError) throw signUpError;
-        setMessage("가입 확인 메일을 보냈습니다. 이메일에서 링크를 눌러 확인해 주세요.");
+        // 가입 여부를 노출하지 않기 위해 이미 가입된 이메일이어도 같은 안내를 보여 준다.
+        // (Supabase는 이메일 인증을 켠 경우 기존 이메일에 대해서도 성공 응답을 돌려준다)
+        setMessage(
+          "가입 확인 메일을 보냈습니다. 이메일에서 링크를 눌러 확인해 주세요. 이미 가입된 이메일이라면 로그인하거나 비밀번호 찾기를 이용해 주세요."
+        );
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,
@@ -331,10 +298,6 @@ export function Login() {
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (emailCheckedAt) {
-                    setEmailCheckStatus(null);
-                    setEmailCheckedAt("");
-                  }
                 }}
                 placeholder="you@example.com"
                 required
@@ -343,28 +306,7 @@ export function Login() {
                 aria-invalid={!!error}
                 style={{ flex: 1 }}
               />
-              {isSignUp && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={loading || emailCheckStatus === "checking"}
-                  onClick={handleCheckEmailDuplicate}
-                  style={{ whiteSpace: "nowrap", padding: "0.75rem 1rem" }}
-                >
-                  {emailCheckStatus === "checking" ? "확인 중..." : "중복 확인"}
-                </button>
-              )}
             </div>
-            {isSignUp && emailCheckStatus === "available" && (
-              <div className="login-helper success" role="status">
-                사용 가능한 이메일입니다.
-              </div>
-            )}
-            {isSignUp && emailCheckStatus === "taken" && (
-              <div className="login-helper error" role="alert">
-                이미 사용 중인 이메일입니다.
-              </div>
-            )}
           </div>
           <div className="form-field">
             <label htmlFor="login-password" className="form-label">
@@ -470,8 +412,6 @@ export function Login() {
             setMessage(null);
             setPasswordConfirm("");
             setTermsAgreed(false);
-            setEmailCheckStatus(null);
-            setEmailCheckedAt("");
           }}
         >
           {isSignUp ? "이미 계정이 있으신가요? 로그인" : "계정이 없으신가요? 회원가입"}

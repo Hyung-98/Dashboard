@@ -29,7 +29,7 @@ export async function fetchCategories(): Promise<Category[]> {
   return (data ?? []) as Category[];
 }
 
-/** Insert default categories only when they don't exist (by name+type). Categories are global, not per-account. */
+/** 현재 사용자에게 없는 기본 카테고리(name+type)만 추가한다. 카테고리는 사용자별이며 user_id는 DB 기본값(auth.uid())으로 채워진다. */
 export async function seedDefaultCategories(): Promise<void> {
   await getCurrentUserId(); // ensure logged in
   const { data: existing } = await supabase.from("categories").select("name, type");
@@ -41,7 +41,7 @@ export async function seedDefaultCategories(): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** Create a global category (no user_id). Duplicate name+type will fail at DB unique constraint. */
+/** 현재 사용자의 카테고리를 만든다. 같은 사용자 안에서 name+type이 중복되면 DB unique 제약으로 실패한다. */
 export async function createCategory(payload: Omit<Insertable<"categories">, "id" | "user_id">): Promise<void> {
   await getCurrentUserId(); // ensure logged in
   const { error } = await supabase.from("categories").insert(payload as never);
