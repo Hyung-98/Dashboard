@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parsePriceResponse, type StockQuotes } from "@/api/stockPrice";
-import { valuateHolding, totalMarketValueKRW, formatStockMoney } from "./stockValuation";
+import { valuateHolding, totalMarketValueKRW, formatStockMoney, unvaluedHoldingCount } from "./stockValuation";
 
 const samsung = { symbol: "005930", market: "KR" as const, quantity: 30, average_buy_price: 68000 };
 const apple = { symbol: "AAPL", market: "US" as const, quantity: 10, average_buy_price: 180 };
@@ -72,6 +72,13 @@ describe("valuateHolding", () => {
     const noFx: StockQuotes = { ...quotes, "US:AAPL": { price: 230, currency: "USD", krwPrice: null } };
     expect(valuateHolding(apple, noFx).profit).toBe(500);
     expect(totalMarketValueKRW([samsung, apple], noFx)).toBe(2_160_000);
+  });
+
+  it("시세·환율이 없어 평가하지 못한 종목 수를 센다", () => {
+    const noFx: StockQuotes = { ...quotes, "US:AAPL": { price: 230, currency: "USD", krwPrice: null } };
+    expect(unvaluedHoldingCount([samsung, apple], quotes)).toBe(0);
+    expect(unvaluedHoldingCount([samsung, apple], noFx)).toBe(1);
+    expect(unvaluedHoldingCount([samsung, apple], {})).toBe(2);
   });
 
   it("원화 합계는 KR + US 원화 환산값", () => {

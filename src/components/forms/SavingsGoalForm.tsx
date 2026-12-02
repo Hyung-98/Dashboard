@@ -24,7 +24,11 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
   const createGoal = useCreateSavingsGoal();
   const updateGoal = useUpdateSavingsGoal();
   const linkAccounts = useLinkSavingsAccounts();
-  const { data: assets = [] } = useAssets();
+  const { data: assetsData } = useAssets();
+  const assets = assetsData ?? [];
+  // 자산을 한 번이라도 불러왔는지는 데이터가 있는지로 판단한다.
+  // (isSuccess는 백그라운드 새로고침이 실패하면 false가 되지만, 화면에는 캐시된 목록이 그대로 보인다)
+  const assetsLoaded = assetsData !== undefined;
   const { data: goals = [] } = useSavingsGoals();
 
   // 저축 계좌만 연결할 수 있다. 다른 목표에 연결된 계좌는 고르면 이 목표로 옮긴다.
@@ -32,7 +36,10 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
   const currentlyLinked = initialData?.id
     ? savingsAccounts.filter((a) => a.savings_goal_id === initialData.id).map((a) => a.id)
     : [];
-  const [linkedIds, setLinkedIds] = useState<string[]>(currentlyLinked);
+  // 사용자가 고르기 전까지는 불러온 연결 상태를 그대로 쓴다.
+  // (자산을 불러오기 전에 폼이 열리면 처음 값이 빈 배열이라, 그대로 저장하면 연결이 모두 풀린다)
+  const [pickedIds, setPickedIds] = useState<string[] | null>(null);
+  const linkedIds = pickedIds ?? currentlyLinked;
   const goalName = new Map(goals.map((g) => [g.id, g.name]));
   const accountOptions: SelectOption[] = savingsAccounts.map((a) => {
     const other = a.savings_goal_id && a.savings_goal_id !== initialData?.id ? goalName.get(a.savings_goal_id) : null;
@@ -74,7 +81,10 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
             target_date: targetDate.trim() || null,
           },
         });
-        await linkAccounts.mutateAsync({ goalId: initialData.id, assetIds: linkedIds, currentlyLinked });
+        // 자산을 아직 못 불러왔으면 연결은 건드리지 않는다
+        if (assetsLoaded) {
+          await linkAccounts.mutateAsync({ goalId: initialData.id, assetIds: linkedIds, currentlyLinked });
+        }
       } else {
         const goalId = await createGoal.mutateAsync({
           name: name.trim(),
@@ -144,7 +154,7 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
             multiple
             options={accountOptions}
             value={linkedIds}
-            onChange={(ids) => setLinkedIds(ids)}
+            onChange={(ids) => setPickedIds(ids)}
             placeholder="저축 계좌 선택 (선택)"
           />
           <p className="form-hint">

@@ -57,3 +57,8 @@ export function formatStockMoney(value: number, currency: QuoteCurrency): string
   const str = value.toLocaleString(undefined, { maximumFractionDigits: 2 });
   return currency === "USD" ? `$${str}` : `${str}원`;
 }
+
+/** 시세나 환율이 없어 평가하지 못한 종목 수 (totalMarketValueKRW는 이 종목을 0원으로 더한다) */
+export function unvaluedHoldingCount(holdings: HoldingLike[], quotes: StockQuotes): number {
+  return holdings.filter((h) => valuateHolding(h, quotes).marketValueKRW == null).length;
+}
