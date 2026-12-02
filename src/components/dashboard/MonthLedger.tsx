@@ -32,10 +32,14 @@ export function MonthLedger({ expenses, totalIncome, monthBudget, isDark, today 
   const daysLeft = daysInMonth - day + 1;
 
   const { cumulative, spent } = useMemo(() => {
+    // 조회 범위가 시간대 차이로 지난달 마지막 날을 포함할 수 있으므로 연·월까지 확인한다.
+    // 합계는 그래프와 같게 1일~오늘까지만 더한다.
+    const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
     const perDay = new Array<number>(daysInMonth).fill(0);
     for (const e of expenses) {
+      if (e.occurred_at.slice(0, 7) !== monthKey) continue;
       const d = Number(e.occurred_at.slice(8, 10));
-      if (d >= 1 && d <= daysInMonth) perDay[d - 1] = (perDay[d - 1] ?? 0) + Number(e.amount);
+      if (d >= 1 && d <= day) perDay[d - 1] = (perDay[d - 1] ?? 0) + Number(e.amount);
     }
     let run = 0;
     const cum = perDay.map((v, i) => {
@@ -43,7 +47,7 @@ export function MonthLedger({ expenses, totalIncome, monthBudget, isDark, today 
       return i < day ? run : null;
     });
     return { cumulative: cum, spent: run };
-  }, [expenses, daysInMonth, day]);
+  }, [expenses, year, month, daysInMonth, day]);
 
   const hasBudget = monthBudget > 0;
   const remaining = monthBudget - spent;
