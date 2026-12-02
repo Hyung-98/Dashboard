@@ -54,4 +54,12 @@ describe("SavingsGoalForm 저축 계좌 연결", () => {
     await waitFor(() => expect(h.link).toHaveBeenCalledTimes(1));
     expect(h.link).toHaveBeenCalledWith({ goalId: "g", assetIds: ["s"], currentlyLinked: ["s"] });
   });
+
+  it("캐시된 자산이 있으면 백그라운드 새로고침이 실패해도 연결 변경을 저장한다", async () => {
+    h.assets = { data: [linkedAccount], isSuccess: false };
+    render(<SavingsGoalForm initialData={goal} />);
+    fireEvent.click(screen.getByRole("button", { name: "수정" }));
+    await waitFor(() => expect(h.link).toHaveBeenCalledTimes(1));
+    expect(h.link).toHaveBeenCalledWith({ goalId: "g", assetIds: ["s"], currentlyLinked: ["s"] });
+  });
 });

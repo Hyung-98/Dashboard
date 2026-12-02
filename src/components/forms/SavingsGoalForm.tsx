@@ -24,7 +24,11 @@ export function SavingsGoalForm({ initialData, onSuccess }: SavingsGoalFormProps
   const createGoal = useCreateSavingsGoal();
   const updateGoal = useUpdateSavingsGoal();
   const linkAccounts = useLinkSavingsAccounts();
-  const { data: assets = [], isSuccess: assetsLoaded } = useAssets();
+  const { data: assetsData } = useAssets();
+  const assets = assetsData ?? [];
+  // 자산을 한 번이라도 불러왔는지는 데이터가 있는지로 판단한다.
+  // (isSuccess는 백그라운드 새로고침이 실패하면 false가 되지만, 화면에는 캐시된 목록이 그대로 보인다)
+  const assetsLoaded = assetsData !== undefined;
   const { data: goals = [] } = useSavingsGoals();
 
   // 저축 계좌만 연결할 수 있다. 다른 목표에 연결된 계좌는 고르면 이 목표로 옮긴다.
