@@ -93,7 +93,7 @@ npm run build:analyze
 | 6    | Auth Redirect URLs     | 비밀번호 찾기·이메일 로그인 링크용: Supabase Dashboard → **Authentication** → **URL Configuration** → **Redirect URLs**에 배포 URL 추가. 예: `https://your-domain.app/**` (앱은 해시 없이 origin만 `redirect_to`로 보냅니다). 커스텀 도메인을 쓰면 해당 URL도 추가하고 **Site URL**도 같은 도메인으로 맞춥니다. |
 | 7    | 익명 로그인            | Supabase Dashboard → **Authentication** → **Sign In / Providers** → **Allow anonymous sign-ins** 켜기 ("익명으로 체험하기"용)                                                                                                     |
 | 8    | 메일 발송 (SMTP)       | 기본 SMTP는 시간당 발송 수가 매우 적어 운영에 부적합합니다. **Authentication** → **Emails** → **SMTP Settings**에 Resend 등 외부 SMTP 등록. Resend 예: Host `smtp.resend.com`, Port `465`, Username `resend`, Password = Resend API 키, Sender = 인증된 도메인 주소 |
-| 9    | 메일 템플릿            | **Authentication** → **Emails** → **Templates**에서 **Confirm signup**에 `supabase/templates/confirmation.html`, **Reset Password**에 `supabase/templates/recovery.html` 내용을 붙여넣고 제목을 `supabase/config.toml`의 `subject`와 맞춤 |
+| 9    | 메일 템플릿            | **Authentication** → **Emails** → **Templates**에서 **Confirm signup**에 `supabase/templates/confirmation.html`, **Reset Password**에 `supabase/templates/recovery.html`, **Change Email Address**에 `supabase/templates/email_change.html`(체험 계정 → 정식 계정 전환용) 내용을 붙여넣고 제목을 `supabase/config.toml`의 `subject`와 맞춤 |
 
 - **로컬에서만** 개발할 때는 `.env.local`에 로컬 URL(`http://127.0.0.1:54321`)을 두고, **배포 빌드**할 때는 Cloudflare Pages 환경 변수에 클라우드 URL을 넣으면 됩니다. (`.env.local`은 빌드 서버에 없으므로 Cloudflare Pages에 반드시 설정)
 - KR 종목 현재가가 안 나오면: Edge Function 배포 여부, Secrets 등록, 그리고 프론트가 **클라우드** Supabase URL을 쓰는지 확인하세요.
@@ -216,6 +216,7 @@ KR 종목 현재가를 사용하려면 [한국투자증권 KIS API](https://apip
 | `20261202051459_fix_categories_rls.sql`           | categories RLS 정책 수정              |
 | `20261202051505_add_exchange_column.sql`          | stock_holdings exchange 컬럼 추가     |
 | `20261202051513_security_fixes.sql`               | categories 사용자별 전환(user_id·RLS), KIS 토큰 함수 실행 권한 회수 |
+| `20261202063606_cleanup_inactive_anonymous_users.sql` | 30일 넘게 활동 없는 체험 계정을 매일 03:17(KST) 삭제 (pg_cron) |
 
 파일명의 버전은 운영 프로젝트(`supabase_migrations.schema_migrations`)에 기록된 버전과 같습니다. 새 마이그레이션은 `npx supabase migration new <이름>`으로 만들거나, MCP·대시보드로 적용했다면 기록된 버전으로 파일명을 맞춰 주세요.
 
@@ -248,6 +249,7 @@ npx supabase db push
 
 - **이메일/비밀번호** 로그인·회원가입. 회원가입 시 비밀번호 강도·비밀번호 확인·약관 동의 적용. 가입 여부가 노출되지 않도록 이메일 중복 확인 기능은 제공하지 않으며, 이미 가입된 이메일에도 같은 안내를 보여 줌.
 - **익명으로 체험하기**: 로그인 화면에서 계정 없이 체험 가능. 아래에서 Supabase Anonymous 제공자를 켜야 동작합니다.
+- **체험 → 정식 계정 전환**: 체험 중 **설정 → 계정**에서 이메일을 연결하면 같은 사용자로 데이터를 유지한 채 정식 계정이 됩니다. 메일 인증 후 같은 화면에서 비밀번호를 정합니다. 30일 넘게 활동이 없는 체험 계정은 매일 자동 삭제됩니다.
 - **CAPTCHA 보호**: 배포 시 Cloudflare Turnstile을 통한 봇/남용 방지. 개발 환경에서는 환경 변수로 비활성화 가능.
 
 #### 익명으로 체험하기 활성화
