@@ -25,6 +25,7 @@ import { CardSkeleton, DateRangePicker, Select, type SelectOption } from "@/comp
 import { getBudgetAlertEnabled, getDefaultChartPeriod } from "@/lib/settings";
 import { DEFAULT_EXPENSE_FILTERS, DEFAULT_INCOME_FILTERS } from "@/types/filters";
 import { MonthLedger } from "@/components/dashboard/MonthLedger";
+import { monthStartKey, toLocalDateKey, weekStartKey } from "@/lib/date";
 import { getLedgerPalette, signedWon, won, type LedgerPalette } from "@/components/dashboard/ledgerPalette";
 
 export type ChartPeriod = "daily" | "weekly" | "monthly" | "yearly";
@@ -33,17 +34,7 @@ function getDefaultChartDateRange(): { from: string; to: string } {
   const to = new Date();
   const from = new Date();
   from.setMonth(from.getMonth() - 12);
-  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
-}
-
-/** ISO week: Monday as start of week. Returns YYYY-MM-DD of Monday. */
-function getWeekStartKey(occurredAt: string): string {
-  const s = occurredAt.slice(0, 10);
-  const d = new Date(s + "T12:00:00");
-  const day = d.getDay();
-  const diff = d.getDate() - (day === 0 ? 6 : day - 1);
-  const monday = new Date(d.getFullYear(), d.getMonth(), diff);
-  return monday.toISOString().slice(0, 10);
+  return { from: toLocalDateKey(from), to: toLocalDateKey(to) };
 }
 
 function aggregateByPeriod<T extends { occurred_at: string; amount: number }>(
@@ -56,7 +47,7 @@ function aggregateByPeriod<T extends { occurred_at: string; amount: number }>(
       period === "daily"
         ? item.occurred_at.slice(0, 10)
         : period === "weekly"
-        ? getWeekStartKey(item.occurred_at)
+        ? weekStartKey(item.occurred_at)
         : period === "monthly"
         ? item.occurred_at.slice(0, 7)
         : item.occurred_at.slice(0, 4);
@@ -445,16 +436,16 @@ export function Dashboard() {
   const expenseFilters = useMemo(
     () => ({
       ...DEFAULT_EXPENSE_FILTERS,
-      from: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10),
-      to: new Date().toISOString().slice(0, 10),
+      from: monthStartKey(),
+      to: toLocalDateKey(new Date()),
     }),
     []
   );
   const incomeFilters = useMemo(
     () => ({
       ...DEFAULT_INCOME_FILTERS,
-      from: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10),
-      to: new Date().toISOString().slice(0, 10),
+      from: monthStartKey(),
+      to: toLocalDateKey(new Date()),
     }),
     []
   );
