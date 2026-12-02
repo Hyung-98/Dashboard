@@ -9,6 +9,8 @@ const signInWithPassword = vi.fn();
 
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { signInWithPassword: (...args: unknown[]) => signInWithPassword(...args) } },
+  getAuthRedirectError: () => null,
+  clearAuthRedirectError: () => {},
 }));
 
 // Turnstile 대역: 마운트·reset 때마다 새 토큰을 발급한다 (실제 위젯과 같은 동작).
