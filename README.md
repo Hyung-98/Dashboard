@@ -256,7 +256,7 @@ npx supabase db push
   3. **Anonymous** → **Enable** 토글 켜기
   4. (선택) **Authentication** → **Rate Limits** 확인, 필요 시 [CAPTCHA](https://supabase.com/docs/guides/auth/auth-captcha) 활성화
 
-동작하지 않으면 로그인 화면에 표시되는 에러 메시지(예: "Supabase 대시보드 → Authentication → Providers에서 Anonymous를 켜 주세요")를 확인한 뒤, 위 설정을 적용하세요. 익명 사용자도 `auth.uid()`로 RLS가 적용된 테이블(지출·예산·자산 등)에 본인 데이터만 읽기/쓰기 가능합니다.
+동작하지 않으면 로그인 화면에 표시되는 에러 메시지(예: "Supabase 대시보드 → Authentication → Providers에서 Anonymous를 켜 주세요")를 확인한 뒤, 위 설정을 적용하세요. 익명 사용자도 `auth.uid()`로 RLS가 적용된 테이블(지출·예산·자산·카테고리 등)에 본인 데이터만 읽기/쓰기 가능합니다. 카테고리도 사용자별로 분리되어 있어 익명 사용자가 추가·수정·삭제해도 다른 사용자에게 영향이 없습니다.
 
 ## 주요 기능
 
