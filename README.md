@@ -90,7 +90,7 @@ npm run build:analyze
 | 3    | 프론트엔드 환경 변수  | Cloudflare Dashboard → Pages → Settings → Environment variables에서 **클라우드** Supabase 값 사용: `VITE_SUPABASE_URL=https://<프로젝트_REF>.supabase.co`, `VITE_SUPABASE_ANON_KEY=<클라우드_anon_key>` (Dashboard → Project settings → API에서 확인) |
 | 4    | DB 스키마             | 원격 DB에 마이그레이션 적용: `npx supabase link --project-ref <REF>` 후 `npx supabase db push`                                                                                                                                  |
 | 5    | CAPTCHA 설정 (권장)    | 배포 시 봇/남용 방지: [Cloudflare Dashboard](https://dash.cloudflare.com/)에서 Turnstile Site Key 발급 → 배포 환경 변수에 `VITE_CAPTCHA_SITE_KEY`와 `VITE_CAPTCHA_ENABLED=true` 설정 → [Supabase Dashboard](https://supabase.com/dashboard/project/_/auth/protection) → Authentication → Bot and Abuse Protection에서 CAPTCHA 활성화 및 Secret Key 설정 |
-| 6    | Auth Redirect URLs     | 비밀번호 찾기·이메일 로그인 링크용: Supabase Dashboard → **Authentication** → **URL Configuration** → **Redirect URLs**에 배포 URL 추가. 예: `https://your-project.pages.dev/#/` (HashRouter이므로 끝에 `/#/` 포함). 커스텀 도메인을 쓰면 해당 URL도 추가. |
+| 6    | Auth Redirect URLs     | 비밀번호 찾기·이메일 로그인 링크용: Supabase Dashboard → **Authentication** → **URL Configuration** → **Redirect URLs**에 배포 URL 추가. 예: `https://your-domain.app/**` (앱은 해시 없이 origin만 `redirect_to`로 보냅니다). 커스텀 도메인을 쓰면 해당 URL도 추가하고 **Site URL**도 같은 도메인으로 맞춥니다. |
 
 - **로컬에서만** 개발할 때는 `.env.local`에 로컬 URL(`http://127.0.0.1:54321`)을 두고, **배포 빌드**할 때는 Cloudflare Pages 환경 변수에 클라우드 URL을 넣으면 됩니다. (`.env.local`은 빌드 서버에 없으므로 Cloudflare Pages에 반드시 설정)
 - KR 종목 현재가가 안 나오면: Edge Function 배포 여부, Secrets 등록, 그리고 프론트가 **클라우드** Supabase URL을 쓰는지 확인하세요.
@@ -153,7 +153,7 @@ npm run build:analyze
 | **Sandbox / allow-scripts 콘솔 에러**   | Turnstile(CAPTCHA) iframe이 CSP에 의해 스크립트 실행 차단         | `public/_headers`의 `frame-src`·`script-src`에 `https://challenges.cloudflare.com`가 포함되어 있는지 확인. 파일이 `dist/`에 복사되어 Cloudflare Pages에 배포되어야 합니다.                      |
 | **`static.cloudflareinsights.com` CSP 차단** | Cloudflare Web Analytics 스크립트가 CSP에 없음 | `public/_headers`의 `script-src`에 `https://static.cloudflareinsights.com`, `connect-src`에 `https://cloudflareinsights.com`이 있어야 합니다. Web Analytics를 쓰지 않으면 Cloudflare Pages → Metrics에서 꺼도 됩니다. |
 | **Turnstile `Error: 110200`** | 현재 도메인이 Turnstile 위젯의 허용 Hostname 목록에 없음 | Cloudflare → Turnstile → 위젯 → Hostname Management에 접속 도메인(운영·커스텀 도메인)을 추가합니다. |
-| **비밀번호 찾기 시 `/auth/v1/recover` 500** | 비밀번호 재설정 링크의 redirect URL이 Supabase 허용 목록에 없음   | Supabase Dashboard → **Authentication** → **URL Configuration** → **Redirect URLs**에 배포 URL을 **정확히** 추가. 예: `https://your-project.pages.dev/#/` (HashRouter이므로 `/#/` 포함). 커스텀 도메인을 쓰면 해당 URL도 추가. |
+| **비밀번호 찾기 시 `/auth/v1/recover` 500** | 비밀번호 재설정 링크의 redirect URL이 Supabase 허용 목록에 없음   | Supabase Dashboard → **Authentication** → **URL Configuration** → **Redirect URLs**에 배포 URL을 추가. 예: `https://your-domain.app/**`. `VITE_APP_URL`을 설정했다면 그 값과 같은 도메인이어야 합니다. |
 | **`kis-kr-price` 502 (Bad Gateway)**    | Edge Function 미배포 또는 Secrets 미설정                          | ① `npx supabase functions deploy kis-kr-price` 실행 ② Supabase Dashboard → **Project settings** → **Edge Functions** → **Secrets**에 `KIS_APP_KEY`, `KIS_APP_SECRET` 등록 후 재배포 없이 반영됨 |
 
 **502가 계속 날 때** — 원인 확인 순서:
