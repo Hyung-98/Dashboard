@@ -27,7 +27,6 @@ TypeScript, React, TanStack Query, Apache ECharts, Supabase로 구현한 지출�
 | 라우팅    | React Router v6            |
 | UI 문서   | Storybook 8                |
 | 드래그앤드롭 | dnd-kit                 |
-| 애니메이션 | lottie-react              |
 | E2E 테스트 | Playwright               |
 
 ## 시작하기
@@ -305,8 +304,6 @@ npx supabase db push
 ```
 src/
   api/           # queryKeys, expenses, budgets, assets, stocks, stockPrice, stockTransactions, portfolioTargets, categories, incomes, savingsGoals, hooks
-  assets/
-    lottie/      # CatLoader.json, ReactLogo.json (Lottie 애니메이션)
   components/
     ui/          # Table, Modal, Select, DateRangePicker, Skeleton (+ .stories)
     forms/       # AssetForm, BudgetForm, CategoryForm, ExpenseForm, IncomeForm, StockForm, StockTransactionForm, SavingsGoalForm, PortfolioTargetForm

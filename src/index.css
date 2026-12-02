@@ -1170,13 +1170,18 @@ select.input-text {
 .date-range-sep {
   color: var(--color-text-secondary);
 }
+/* 모바일: 시작일 ~ 종료일을 한 줄에 같은 너비로 둔다 (세로로 쌓으면 "~"만 따로 떨어져 보인다) */
 @media (max-width: 767px) {
   .date-range-picker {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    width: 100%;
   }
   .date-range-picker input {
     width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
   }
 }
 
@@ -1276,17 +1281,36 @@ select.input-text {
 }
 
 /* ========== Filter row: responsive inputs ========== */
+/* 모바일: 필터를 한 줄에 하나씩, 모두 같은 너비·높이로 쌓는다 */
 @media (max-width: 767px) {
+  .filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: stretch;
+  }
+  .filter-row .select-wrap {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .filter-row .select-trigger,
+  .filter-row .filter-input {
+    min-height: 44px;
+  }
   .filter-row .filter-input.input-text {
     width: 100%;
     min-width: 0;
   }
+  .filter-row .filter-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
   .filter-row .filter-input,
-  .filter-row input.input-number,
+  .filter-row .filter-input.input-number,
   .filter-row input[type="number"] {
     min-width: 0;
     width: 100%;
-    max-width: 140px;
   }
 }
 
@@ -2102,6 +2126,25 @@ select.input-text {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
+}
+.report-period > span {
+  white-space: nowrap;
+}
+.report-title-range {
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .report-page .page-header-actions,
+  .report-period {
+    width: 100%;
+  }
+  .report-period .date-range-picker {
+    flex: 1;
+    min-width: 0;
+  }
+  .report-page .page-header-actions .btn-primary {
+    width: 100%;
+  }
 }
 
 /* 설정: 섹션마다 한 장의 카드 */

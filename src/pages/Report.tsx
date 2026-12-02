@@ -83,7 +83,9 @@ export function Report() {
       </header>
 
       <div className="report-content">
-        <h2 className="report-title">기간 요약 ({from} ~ {to})</h2>
+        <h2 className="report-title">
+          기간 요약 <span className="report-title-range">({from} ~ {to})</span>
+        </h2>
         {!isLoading && (
           <p className="page-summary" aria-live="polite">
             {periodPhrase(from, to)} <strong>{won(totalIncome)}</strong>을 받고{" "}
