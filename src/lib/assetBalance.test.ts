@@ -76,6 +76,7 @@ describe("moneySummary", () => {
       spendable: 2300,
       saved: 10000,
       other: 5000,
+      brokerCash: 0,
       stock: 2000,
       cardDebt: 700,
       hasSpendingAccount: true,
@@ -115,5 +116,17 @@ describe("goalProgress", () => {
         { id: "s2", name: "파킹" },
       ],
     });
+  });
+});
+
+describe("증권 예수금", () => {
+  it("순자산에는 넣고 기타·쓸 수 있는 돈에는 넣지 않는다, 투자 탭", () => {
+    const assets = [
+      { id: "m", kind: "manual" as const, amount: 5000 },
+      { id: "b", kind: "manual" as const, amount: 3000, broker_source: "nh" },
+    ];
+    const s = moneySummary(assets, new Map(), 0);
+    expect(s).toMatchObject({ net: 8000, other: 5000, brokerCash: 3000, spendable: 0 });
+    expect(assetTabOf(assets[1]!)).toBe("invest");
   });
 });

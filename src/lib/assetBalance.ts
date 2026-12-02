@@ -1,7 +1,12 @@
 import type { AssetBalance } from "@/types/domain";
 import type { AssetKind } from "@/types/database";
 
-type AssetLike = { id: string; kind?: AssetKind | null; amount: number | string };
+type AssetLike = { id: string; kind?: AssetKind | null; amount: number | string; broker_source?: string | null };
+
+/** 증권사에서 가져온 예수금 자산인지 */
+export function isBrokerCash(asset: { broker_source?: string | null }): boolean {
+  return asset.broker_source != null;
+}
 
 export function assetKindOf(asset: { kind?: AssetKind | null }): AssetKind {
   return asset.kind ?? "manual";
@@ -71,8 +76,10 @@ export interface MoneySummary {
   spendable: number;
   /** 모은 돈 = 저축 계좌 합계 */
   saved: number;
-  /** 직접 입력 자산 합계 */
+  /** 직접 입력 자산 합계 (증권 예수금 제외) */
   other: number;
+  /** 증권 계좌 예수금 (투자 탭) */
+  brokerCash: number;
   /** 주식 평가금액 */
   stock: number;
   /** 카드 갚을 돈 (양수) */
@@ -90,6 +97,7 @@ export function moneySummary(
   let account = 0;
   let saved = 0;
   let other = 0;
+  let brokerCash = 0;
   let cardDebt = 0;
   let hasSpendingAccount = false;
   let hasSavingsAccount = false;
@@ -108,15 +116,17 @@ export function moneySummary(
         cardDebt -= v;
         break;
       default:
-        other += v;
+        if (isBrokerCash(a)) brokerCash += v;
+        else other += v;
     }
   }
   const spendable = account - cardDebt;
   return {
-    net: spendable + saved + other + stockValue,
+    net: spendable + saved + other + brokerCash + stockValue,
     spendable,
     saved,
     other,
+    brokerCash,
     stock: stockValue,
     cardDebt,
     hasSpendingAccount,
@@ -126,8 +136,9 @@ export function moneySummary(
 
 export type AssetTab = "spending" | "savings" | "invest" | "other";
 
-/** 자산이 들어갈 탭 (투자 탭은 주식 화면) */
-export function assetTabOf(asset: { kind?: AssetKind | null }): Exclude<AssetTab, "invest"> {
+/** 자산이 들어갈 탭 (증권 예수금은 투자 탭) */
+export function assetTabOf(asset: { kind?: AssetKind | null; broker_source?: string | null }): AssetTab {
+  if (isBrokerCash(asset)) return "invest";
   switch (assetKindOf(asset)) {
     case "account":
     case "card":

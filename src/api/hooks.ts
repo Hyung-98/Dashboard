@@ -25,6 +25,8 @@ import {
 } from "./savingsGoals";
 import { fetchPortfolioTargets, upsertPortfolioTargets } from "./portfolioTargets";
 import { getCurrentPrices, priceKey } from "./stockPrice";
+import { fetchBrokerStatus, syncBroker } from "./broker";
+import type { BrokerId } from "@/types/database";
 import type { StockHolding } from "@/types/domain";
 import { queryKeys } from "./queryKeys";
 import type { ExpenseFilters } from "@/types/filters";
@@ -246,6 +248,32 @@ export function useDeleteTransfer() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.transfers() });
       invalidateBalances(queryClient);
+    },
+  });
+}
+
+/** 증권 계좌 연동 상태 (소유자에게만 enabled) */
+export function useBrokerStatus() {
+  return useQuery({
+    queryKey: queryKeys.brokerStatus(),
+    queryFn: fetchBrokerStatus,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+}
+
+/** 증권사에서 보유 종목·예수금을 가져온다. 성공하면 주식·자산·잔액을 다시 불러온다. */
+export function useBrokerSync() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (broker: BrokerId) => syncBroker(broker),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.stocks() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.assets() });
+      invalidateBalances(queryClient);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.brokerStatus() });
     },
   });
 }

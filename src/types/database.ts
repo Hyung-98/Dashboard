@@ -10,6 +10,9 @@ export type StockMarket = "KR" | "US";
 /** manual: 직접 입력, account: 입출금 계좌, savings: 저축 계좌, card: 신용카드 (account·savings·card는 기록에서 자동 계산) */
 export type AssetKind = "manual" | "account" | "savings" | "card";
 export type TransferSource = "manual" | "card_auto";
+/** 연동하는 증권사 */
+export type BrokerId = "nh" | "toss";
+export type HoldingSource = "manual" | BrokerId;
 
 export interface Database {
   public: {
@@ -120,6 +123,9 @@ export interface Database {
           cycle_end_month_offset: number | null;
           /** 저축 계좌 전용: 연결한 저축 목표 */
           savings_goal_id: string | null;
+          /** 증권사 예수금 자산이면 nh·toss (동기화 때 금액을 덮어씀) */
+          broker_source: BrokerId | null;
+          broker_account: string | null;
         };
         Insert: {
           id?: string;
@@ -134,6 +140,8 @@ export interface Database {
           cycle_end_day?: number | null;
           cycle_end_month_offset?: number | null;
           savings_goal_id?: string | null;
+          broker_source?: BrokerId | null;
+          broker_account?: string | null;
         };
         Update: {
           id?: string;
@@ -148,6 +156,8 @@ export interface Database {
           cycle_end_day?: number | null;
           cycle_end_month_offset?: number | null;
           savings_goal_id?: string | null;
+          broker_source?: BrokerId | null;
+          broker_account?: string | null;
         };
       };
       transfers: {
@@ -336,6 +346,12 @@ export interface Database {
           average_buy_price: number;
           memo: string | null;
           updated_at: string;
+          exchange?: string | null;
+          /** manual: 직접 입력, nh·toss: 증권사에서 가져옴 */
+          source: HoldingSource;
+          /** 증권사 계좌번호 뒤 4자리 */
+          broker_account: string | null;
+          synced_at: string | null;
         };
         Insert: {
           id?: string;
@@ -347,6 +363,10 @@ export interface Database {
           average_buy_price: number;
           memo?: string | null;
           updated_at?: string;
+          exchange?: string | null;
+          source?: HoldingSource;
+          broker_account?: string | null;
+          synced_at?: string | null;
         };
         Update: {
           id?: string;
@@ -358,6 +378,10 @@ export interface Database {
           average_buy_price?: number;
           memo?: string | null;
           updated_at?: string;
+          exchange?: string | null;
+          source?: HoldingSource;
+          broker_account?: string | null;
+          synced_at?: string | null;
         };
       };
     };
