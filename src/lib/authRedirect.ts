@@ -19,3 +19,12 @@ export function parseAuthRedirectError(hash: string): string | null {
     ? `이메일 링크를 처리하지 못했습니다: ${description}`
     : "이메일 링크를 처리하지 못했습니다. 다시 시도해 주세요.";
 }
+
+/**
+ * 이메일 링크(비밀번호 재설정·이메일 연결)가 돌아올 주소.
+ * HashRouter의 `#/`를 포함하면 Supabase가 붙이는 `#access_token=...`과 겹쳐 파싱이 깨지므로 origin만 쓴다.
+ * 배포 환경에서는 VITE_APP_URL(예: https://mymoneyboard.app)을 우선한다.
+ */
+export function getAuthRedirectUrl(): string {
+  return (import.meta.env.VITE_APP_URL || window.location.origin).replace(/\/$/, "");
+}

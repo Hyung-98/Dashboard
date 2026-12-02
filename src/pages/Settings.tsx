@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTheme } from "@/contexts/ThemeContext";
+import { AccountSection } from "@/components/AccountSection";
 import {
   BUDGET_ALERT_KEY,
   DEFAULT_CHART_PERIOD_KEY,
@@ -28,6 +29,8 @@ export function Settings() {
       <header className="page-header">
         <h1>설정</h1>
       </header>
+
+      <AccountSection />
 
       <section className="settings-section" style={{ marginBottom: "1.5rem" }}>
         <h2 style={{ fontSize: "1rem", marginBottom: "0.75rem" }}>테마</h2>

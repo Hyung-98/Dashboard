@@ -454,6 +454,21 @@ a:hover {
   color: var(--color-accent-blue);
 }
 
+.app-header-actions .trial-badge {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-accent-blue);
+  border-radius: 8px;
+  color: var(--color-accent-blue);
+  font-size: 0.8125rem;
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-header-actions .trial-badge:hover {
+  background: var(--color-bg-secondary);
+}
+
 /* ========== Page header: title + button row ========== */
 .page-header {
   display: flex;
