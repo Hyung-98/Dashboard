@@ -21,6 +21,7 @@ const RECURRENCE_LABEL: Record<string, string> = { weekly: "매주", monthly: "�
 const BUDGET_PERIOD_LABEL: Record<string, string> = { monthly: "월", yearly: "연" };
 const MARKET_LABEL: Record<string, string> = { KR: "국내", US: "해외" };
 const SIDE_LABEL: Record<string, string> = { buy: "매수", sell: "매도" };
+const EXCHANGE_LABEL: Record<string, string> = { NAS: "NASDAQ", NYS: "NYSE", AMS: "AMEX" };
 
 function recurrenceCells(freq: string | null, interval: number | null, next: string | null): CsvCell[] {
   const label = freq ? RECURRENCE_LABEL[freq] : undefined;
@@ -145,6 +146,7 @@ export const EXPORT_DATASETS: ExportDataset[] = [
   ),
   dataset<{
     market: string;
+    exchange: string | null;
     symbol: string;
     name: string | null;
     quantity: number;
@@ -154,15 +156,16 @@ export const EXPORT_DATASETS: ExportDataset[] = [
   }>(
     "stock_holdings",
     "보유 주식",
-    ["시장", "종목코드", "종목명", "수량", "평균 매입가", "메모", "수정일"],
+    ["시장", "거래소", "종목코드", "종목명", "수량", "평균 매입가", "메모", "수정일"],
     (from, to) =>
       supabase
         .from("stock_holdings")
-        .select("market, symbol, name, quantity, average_buy_price, memo, updated_at")
+        .select("market, exchange, symbol, name, quantity, average_buy_price, memo, updated_at")
         .order("updated_at", { ascending: false })
         .order("id")
         .range(from, to) as unknown as PageResult<{
         market: string;
+        exchange: string | null;
         symbol: string;
         name: string | null;
         quantity: number;
@@ -172,6 +175,7 @@ export const EXPORT_DATASETS: ExportDataset[] = [
       }>,
     (r) => [
       MARKET_LABEL[r.market] ?? r.market,
+      r.exchange ? (EXCHANGE_LABEL[r.exchange] ?? r.exchange) : "",
       r.symbol,
       r.name ?? "",
       r.quantity,
@@ -216,6 +220,20 @@ export const EXPORT_DATASETS: ExportDataset[] = [
       r.price,
       r.memo ?? "",
     ]
+  ),
+  dataset<{ market: string; symbol: string; target_pct: number }>(
+    "portfolio_targets",
+    "목표 비중",
+    ["시장", "종목코드", "목표 비중(%)"],
+    (from, to) =>
+      supabase
+        .from("portfolio_targets")
+        .select("market, symbol, target_pct")
+        .order("market")
+        .order("symbol")
+        .order("id")
+        .range(from, to) as unknown as PageResult<{ market: string; symbol: string; target_pct: number }>,
+    (r) => [MARKET_LABEL[r.market] ?? r.market, r.symbol, r.target_pct]
   ),
   dataset<{ name: string; target_amount: number; current_amount: number; target_date: string | null }>(
     "savings_goals",
