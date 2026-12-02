@@ -28,6 +28,10 @@ export function Assets() {
   const trackedAssets = useMemo(() => assets.filter(isTrackedAsset), [assets]);
   const hasAccount = trackedAssets.some((a) => assetKindOf(a) === "account");
   const assetNames = useMemo(() => new Map(assets.map((a) => [a.id, a.name])), [assets]);
+  const accountIds = useMemo(
+    () => new Set(assets.filter((a) => assetKindOf(a) === "account").map((a) => a.id)),
+    [assets]
+  );
 
   /** 계좌·카드의 계산된 잔액(카드는 갚을 돈, 양수) */
   const rawBalance = (row: AssetWithCategory) => balances.get(row.id)?.balance ?? Number(row.amount);
@@ -38,7 +42,8 @@ export function Assets() {
     const b = balances.get(row.id);
     const base = `${monthDayLabel(row.updated_at)} 맞춤 · 거래 ${b?.pending_count ?? 0}건 반영`;
     if (kind === "account") return base;
-    if (!row.pay_account_id) return `${base} · 결제 계좌를 정해 주세요`;
+    // 결제 계좌가 없거나 더 이상 계좌가 아니면 자동 결제가 되지 않는다
+    if (!row.pay_account_id || !accountIds.has(row.pay_account_id)) return `${base} · 결제 계좌를 정해 주세요`;
     if (b?.next_billing_date && (b.next_billing_amount ?? 0) > 0) {
       return `${monthDayLabel(b.next_billing_date)} 결제 예정 · ${won(b.next_billing_amount ?? 0)}`;
     }

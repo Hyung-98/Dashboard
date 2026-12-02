@@ -74,6 +74,13 @@ export function AssetForm({ initialData, currentBalance, onSuccess }: AssetFormP
   const categoryOptions: SelectOption[] = categories
     .filter((c) => c.type === "asset")
     .map((c) => ({ value: c.id, label: c.name }));
+  // 이 계좌로 결제하는 카드가 있으면 종류를 바꿀 수 없다 (바꾸면 그 카드의 자동 결제가 멈춘다)
+  const cardsPayingFromThis =
+    isEdit && initialKind === "account"
+      ? assets.filter((a) => assetKindOf(a) === "card" && a.pay_account_id === initialData?.id)
+      : [];
+  const kindLocked = cardsPayingFromThis.length > 0;
+
   const payAccountOptions: SelectOption[] = assets
     .filter((a) => assetKindOf(a) === "account" && a.id !== initialData?.id)
     .map((a) => ({ value: a.id, label: a.name }));
@@ -102,6 +109,10 @@ export function AssetForm({ initialData, currentBalance, onSuccess }: AssetFormP
     }
     if (!amount.trim() || Number.isNaN(amountNum) || amountNum < 0) {
       setValidationError(`${AMOUNT_LABEL[kind]}을 0 이상의 숫자로 입력하세요.`);
+      return;
+    }
+    if (kindLocked && kind !== initialKind) {
+      setValidationError("카드의 결제 계좌로 쓰는 계좌는 종류를 바꿀 수 없어요.");
       return;
     }
     if (kind === "card" && !cycleValid) {
@@ -181,7 +192,19 @@ export function AssetForm({ initialData, currentBalance, onSuccess }: AssetFormP
       </div>
       <div className="form-field">
         <span className="form-label">종류</span>
-        <Select<AssetKind> options={KIND_OPTIONS} value={kind} onChange={(v) => v && setKind(v)} placeholder="종류" />
+        <Select<AssetKind>
+          options={KIND_OPTIONS}
+          value={kind}
+          onChange={(v) => v && setKind(v)}
+          placeholder="종류"
+          disabled={kindLocked}
+        />
+        {kindLocked && (
+          <p className="form-hint">
+            {cardsPayingFromThis.map((c) => c.name).join(", ")} 카드의 결제 계좌라서 종류를 바꿀 수 없어요. 먼저 카드의
+            결제 계좌를 바꿔 주세요.
+          </p>
+        )}
         {kind !== "manual" && (
           <p className="form-hint">
             {kind === "account"
