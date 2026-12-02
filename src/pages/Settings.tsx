@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AccountSection } from "@/components/AccountSection";
+import { DataExportSection } from "@/components/DataExportSection";
 import {
   BUDGET_ALERT_KEY,
   DEFAULT_CHART_PERIOD_KEY,
@@ -91,6 +92,8 @@ export function Settings() {
           </select>
         </div>
       </section>
+
+      <DataExportSection />
     </div>
   );
 }

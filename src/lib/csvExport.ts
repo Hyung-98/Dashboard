@@ -1,60 +1,27 @@
-/**
- * Escapes a CSV cell (wraps in quotes if contains comma, quote, or newline).
- */
-function escapeCsvCell(value: string): string {
-  const str = String(value ?? "");
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
+import { downloadCsv, toCsv } from "@/lib/csv";
+import { todayInSeoul } from "@/lib/recurrence";
+
+type TransactionRow = {
+  occurred_at: string;
+  amount: number;
+  memo: string | null;
+  categories?: { name: string } | null;
+};
+
+function downloadTransactionsCsv(rows: TransactionRow[], filenamePrefix: string): void {
+  const csv = toCsv(
+    ["날짜", "카테고리", "금액", "메모"],
+    rows.map((row) => [row.occurred_at, row.categories?.name ?? "", row.amount, row.memo ?? ""])
+  );
+  downloadCsv(csv, `${filenamePrefix}_${todayInSeoul()}.csv`);
 }
 
-/**
- * Converts expense rows to CSV and triggers download.
- */
-export function downloadExpensesCsv(
-  rows: Array<{ occurred_at: string; amount: number; memo: string | null; categories?: { name: string } | null }>,
-  filenamePrefix = "expenses"
-): void {
-  const headers = ["날짜", "카테고리", "금액", "메모"];
-  const lines = rows.map((row) => {
-    const date = row.occurred_at;
-    const category = row.categories?.name ?? "";
-    const amount = String(row.amount);
-    const memo = row.memo ?? "";
-    return [date, category, amount, memo].map(escapeCsvCell).join(",");
-  });
-  const csv = [headers.join(","), ...lines].join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+/** 지출 목록 화면에 보이는 행(필터 적용)을 CSV로 내려받는다. */
+export function downloadExpensesCsv(rows: TransactionRow[], filenamePrefix = "expenses"): void {
+  downloadTransactionsCsv(rows, filenamePrefix);
 }
 
-/**
- * Converts income rows to CSV and triggers download.
- */
-export function downloadIncomesCsv(
-  rows: Array<{ occurred_at: string; amount: number; memo: string | null; categories?: { name: string } | null }>,
-  filenamePrefix = "incomes"
-): void {
-  const headers = ["날짜", "카테고리", "금액", "메모"];
-  const lines = rows.map((row) => {
-    const date = row.occurred_at;
-    const category = row.categories?.name ?? "";
-    const amount = String(row.amount);
-    const memo = row.memo ?? "";
-    return [date, category, amount, memo].map(escapeCsvCell).join(",");
-  });
-  const csv = [headers.join(","), ...lines].join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+/** 수입 목록 화면에 보이는 행(필터 적용)을 CSV로 내려받는다. */
+export function downloadIncomesCsv(rows: TransactionRow[], filenamePrefix = "incomes"): void {
+  downloadTransactionsCsv(rows, filenamePrefix);
 }
