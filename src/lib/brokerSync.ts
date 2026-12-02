@@ -1,0 +1,40 @@
+import type { BrokerId } from "@/types/database";
+
+export const BROKER_LABEL: Record<BrokerId, string> = { nh: "나무", toss: "토스" };
+
+const ERROR_MESSAGE: Record<string, string> = {
+  not_configured: "키가 등록되지 않았어요. Supabase의 Edge Function 비밀값을 확인해 주세요.",
+  auth_failed: "증권사 인증에 실패했어요. 앱키·시크릿이 맞는지, 만료되지 않았는지 확인해 주세요.",
+  rate_limited: "증권사 호출 한도에 걸렸어요. 잠시 뒤에 다시 시도해 주세요.",
+  cooldown: "방금 가져왔어요. 1분 뒤에 다시 시도해 주세요.",
+  incomplete: "증권사 응답이 완전하지 않아 반영하지 않았어요. 기존 값은 그대로예요.",
+  not_supported: "아직 지원하지 않는 증권사예요.",
+  forbidden: "이 계정에서는 증권 계좌 연동을 쓸 수 없어요.",
+  upstream_error: "증권사에서 가져오지 못했어요. 기존 값은 그대로예요.",
+};
+
+export function brokerErrorMessage(code: string | null | undefined): string {
+  return ERROR_MESSAGE[code ?? ""] ?? ERROR_MESSAGE.upstream_error!;
+}
+
+const WARNING_MESSAGE: Record<string, string> = {
+  usd_cash_omitted: "달러 예수금은 환율을 받지 못해 예수금에서 뺐어요.",
+};
+
+export function brokerWarningMessage(code: string): string {
+  return WARNING_MESSAGE[code] ?? code;
+}
+
+/** 직접 입력한 종목과 증권사에서 가져온 종목이 겹치는 것 (둘 다 두면 두 번 더해진다) */
+export function duplicatedSymbols(
+  holdings: { market: string; symbol: string; source?: string | null }[]
+): string[] {
+  const manual = new Set<string>();
+  const synced = new Set<string>();
+  for (const h of holdings) {
+    const key = `${h.market}:${h.symbol}`;
+    if ((h.source ?? "manual") === "manual") manual.add(key);
+    else synced.add(key);
+  }
+  return [...manual].filter((k) => synced.has(k)).map((k) => k.split(":")[1]!);
+}

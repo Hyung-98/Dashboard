@@ -6,7 +6,7 @@ import type { Asset } from "@/types/domain";
 
 export interface TransferFormProps {
   /** 계좌·카드 자산 */
-  assets: Pick<Asset, "id" | "name" | "kind">[];
+  assets: Pick<Asset, "id" | "name" | "kind" | "broker_source">[];
   onSuccess?: () => void;
 }
 
@@ -20,7 +20,7 @@ export function TransferForm({ assets, onSuccess }: TransferFormProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
   const createTransfer = useCreateTransfer();
 
-  const label = (a: Pick<Asset, "name" | "kind">) =>
+  const label = (a: Pick<Asset, "name" | "kind" | "broker_source">) =>
     a.kind === "card" ? `${a.name} (카드)` : a.kind === "savings" ? `${a.name} (저축)` : a.name;
   // 보내는 쪽은 입출금·저축 계좌. 저축에서 빼는 것도 허용하되 알린다.
   const fromOptions: SelectOption[] = assets

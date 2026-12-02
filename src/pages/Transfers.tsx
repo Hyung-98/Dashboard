@@ -5,7 +5,7 @@ import { Modal, Table, TableSkeleton } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import { TransferForm } from "@/components/forms";
 import { won } from "@/lib/format";
-import { assetKindOf, isBankAccount, isTrackedAsset } from "@/lib/assetBalance";
+import { assetKindOf, isBankAccount, isBrokerCash, isTrackedAsset } from "@/lib/assetBalance";
 import type { TransferWithAssets } from "@/types/domain";
 
 /** 계좌·카드 사이 이체 (카드 대금, 적금 납입 등). 지출·수입 통계에는 들어가지 않는다. */
@@ -15,7 +15,8 @@ export function Transfers() {
   const { data: transfers = [], isLoading, isError, error } = useTransfers();
   const deleteTransfer = useDeleteTransfer();
 
-  const trackedAssets = useMemo(() => assets.filter(isTrackedAsset), [assets]);
+  // 이체할 수 있는 곳: 계좌·카드와 증권 계좌 예수금(은행 → 증권사로 보낸 돈)
+  const trackedAssets = useMemo(() => assets.filter((a) => isTrackedAsset(a) || isBrokerCash(a)), [assets]);
   const hasBankAccount = trackedAssets.some(isBankAccount);
   const assetById = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets]);
 

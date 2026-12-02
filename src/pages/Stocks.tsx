@@ -15,6 +15,8 @@ import { PortfolioAllocationCharts } from "@/components/PortfolioAllocationChart
 import type { Column } from "@/components/ui";
 import type { StockHolding } from "@/types/domain";
 import { signedWon, toneClass, won } from "@/lib/format";
+import { BrokerSyncPanel } from "@/components/BrokerSyncPanel";
+import { BROKER_LABEL, duplicatedSymbols } from "@/lib/brokerSync";
 
 /** 정렬 비교용 값 반환. 금액 비교는 통화가 섞이지 않도록 원화 환산값 기준. */
 function getSortValue(sortKey: string, row: StockHolding, v: HoldingValuation, totalValueKRW: number): string | number {
@@ -79,7 +81,16 @@ export function Stocks({ embedded = false }: StocksProps = {}) {
         key: "name",
         header: "종목",
         sortable: true,
-        render: (row) => (row.name?.trim() ? `${row.name} (${row.symbol})` : row.symbol),
+        render: (row) => (
+          <span>
+            {row.name?.trim() ? `${row.name} (${row.symbol})` : row.symbol}
+            {row.source && row.source !== "manual" && (
+              <span className="tag-source" title={`${BROKER_LABEL[row.source]} 계좌 ${row.broker_account ?? ""}에서 가져옴`}>
+                {BROKER_LABEL[row.source]}
+              </span>
+            )}
+          </span>
+        ),
       },
       {
         key: "market",
@@ -171,7 +182,11 @@ export function Stocks({ embedded = false }: StocksProps = {}) {
       {
         key: "actions",
         header: "작업",
-        render: (row) => (
+        render: (row) =>
+          row.source && row.source !== "manual" ? (
+            // 증권사에서 가져온 종목은 다음 동기화 때 덮어써지므로 여기서 고치지 않는다
+            <span className="cell-muted">{BROKER_LABEL[row.source]}에서 가져옴</span>
+          ) : (
           <span onClick={(e) => e.stopPropagation()}>
             <button type="button" className="btn-edit" onClick={() => setEditingHolding(row)}>
               수정
@@ -186,11 +201,14 @@ export function Stocks({ embedded = false }: StocksProps = {}) {
               삭제
             </button>
           </span>
-        ),
+          ),
       },
     ],
     [valuations, totalValueKRW, pricesLoading, deleteStockHolding]
   );
+
+  // 직접 입력한 종목과 증권사에서 가져온 종목이 겹치면 두 번 더해지므로 알린다 (자동으로 지우지 않는다)
+  const duplicates = useMemo(() => duplicatedSymbols(holdings), [holdings]);
 
   const sortedHoldings = useMemo(() => {
     if (!sortKey) return holdings;
@@ -272,6 +290,13 @@ export function Stocks({ embedded = false }: StocksProps = {}) {
           }}
         />
       </Modal>
+      <BrokerSyncPanel />
+      {duplicates.length > 0 && (
+        <p className="form-hint tag-warning" role="note">
+          {duplicates.join(", ")}은 직접 입력한 종목과 증권사에서 가져온 종목이 둘 다 있어요. 두 번 더해지니 직접 입력한 쪽을
+          지워 주세요.
+        </p>
+      )}
       <PortfolioAllocationCharts
         holdings={holdings}
         quotes={quotes}
