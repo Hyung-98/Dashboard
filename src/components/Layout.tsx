@@ -5,9 +5,6 @@ import { supabase } from "@/lib/supabase";
 import { useCategories, useSeedDefaultCategories } from "@/api/hooks";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuthUser } from "@/hooks/useAuthUser";
-import Lottie from "lottie-react";
-
-import ReactLogo from "@/assets/lottie/ReactLogo.json";
 
 const nav = [
   { to: "/", label: "대시보드", icon: "chart" },
@@ -16,10 +13,10 @@ const nav = [
   { to: "/budgets", label: "예산", icon: "budget" },
   { to: "/assets", label: "자산", icon: "asset" },
   { to: "/stocks", label: "주식", icon: "stock" },
-  { to: "/savings-goals", label: "저축 목표", icon: "budget" },
+  { to: "/savings-goals", label: "저축 목표", icon: "goal" },
   { to: "/categories", label: "카테고리", icon: "category" },
-  { to: "/report", label: "리포트", icon: "chart" },
-  { to: "/settings", label: "설정", icon: "category" },
+  { to: "/report", label: "리포트", icon: "report" },
+  { to: "/settings", label: "설정", icon: "settings" },
 ];
 
 // const pathToTitle: Record<string, string> = {
@@ -150,6 +147,31 @@ function NavIcon({ name }: { name: string }) {
           <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
         </svg>
       );
+    case "goal":
+      return (
+        <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1" />
+        </svg>
+      );
+    case "report":
+      return (
+        <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2">
+          <path d="M6 2h9l5 5v15H6z" />
+          <path d="M15 2v5h5" />
+          <path d="M9 17v-3M12 17v-6M15 17v-2" />
+        </svg>
+      );
+    case "settings":
+      return (
+        <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2">
+          <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+          <circle cx="16" cy="6" r="2" />
+          <circle cx="10" cy="12" r="2" />
+          <circle cx="18" cy="18" r="2" />
+        </svg>
+      );
     case "logout":
       return (
         <svg
@@ -215,9 +237,9 @@ export function Layout({ children }: LayoutProps) {
           </svg>
         </button>
         <div className="app-nav-brand">
-          <div className="app-nav-brand-icon">
-            <Lottie animationData={ReactLogo} style={{ width: "100%", height: "100%" }} />
-          </div>
+          <span className="app-nav-brand-icon" aria-hidden>
+            장
+          </span>
           <span className="app-nav-brand-text">자산관리</span>
           <button
             type="button"

@@ -44,9 +44,9 @@ export function DataExportSection() {
     });
 
   return (
-    <section className="settings-section" style={{ marginBottom: "1.5rem" }}>
-      <h2 style={{ fontSize: "1rem", marginBottom: "0.75rem" }}>데이터 내보내기</h2>
-      <p style={{ marginBottom: "0.75rem" }}>
+    <section className="settings-section">
+      <h2>데이터 내보내기</h2>
+      <p className="settings-lede">
         입력한 데이터 전체를 CSV 파일로 내려받습니다. 엑셀이나 구글 스프레드시트에서 열 수 있습니다.
       </p>
       {error && (

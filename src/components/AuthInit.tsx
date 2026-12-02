@@ -53,17 +53,8 @@ export function AuthInit({ children }: AuthInitProps) {
 
   if (!ready) {
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: "100vh",
-          fontSize: "0.875rem",
-          color: "#64748b",
-        }}
-      >
-        로딩 중...
+      <div className="app-boot" aria-busy="true">
+        불러오는 중…
       </div>
     );
   }
@@ -119,7 +110,7 @@ function ResetPasswordForm({ onDone }: { onDone: () => void }) {
         <h1>새 비밀번호 입력</h1>
         <form onSubmit={handleSubmit} aria-describedby={error ? "reset-error" : message ? "reset-message" : undefined}>
           {error && (
-            <div id="reset-error" className="error-alert" role="alert" style={{ marginBottom: "1rem" }}>
+            <div id="reset-error" className="error-alert" role="alert">
               {error}
             </div>
           )}
@@ -157,7 +148,7 @@ function ResetPasswordForm({ onDone }: { onDone: () => void }) {
               disabled={loading}
             />
           </div>
-          <button type="submit" className="btn-primary" disabled={loading} style={{ width: "100%", padding: "0.75rem 1rem" }}>
+          <button type="submit" className="btn-primary" disabled={loading}>
             {loading ? "저장 중..." : "비밀번호 변경"}
           </button>
         </form>

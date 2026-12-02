@@ -27,29 +27,13 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError && this.state.error) {
       if (this.props.fallback) return this.props.fallback;
       return (
-        <div
-          style={{
-            padding: "2rem",
-            textAlign: "center",
-            maxWidth: 480,
-            margin: "2rem auto",
-            background: "#fff",
-            borderRadius: 8,
-            boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-          }}
-        >
-          <h2 style={{ marginTop: 0, color: "#dc2626" }}>오류가 발생했습니다</h2>
-          <p style={{ color: "#64748b" }}>{this.state.error.message}</p>
+        <div className="error-boundary" role="alert">
+          <h2>오류가 발생했습니다</h2>
+          <p>{this.state.error.message}</p>
           <button
             type="button"
             onClick={() => this.setState({ hasError: false, error: null })}
-            style={{
-              padding: "0.5rem 1rem",
-              border: "1px solid #e2e8f0",
-              borderRadius: 6,
-              background: "#f8fafc",
-              cursor: "pointer",
-            }}
+            className="btn-secondary"
           >
             다시 시도
           </button>

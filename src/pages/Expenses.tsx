@@ -6,6 +6,7 @@ import type { SelectOption } from "@/components/ui";
 import { Table, Select, DateRangePicker, TableSkeleton, Modal } from "@/components/ui";
 import { ExpenseForm } from "@/components/forms";
 import type { Column } from "@/components/ui";
+import { periodPhrase, won } from "@/lib/format";
 import type { ExpenseWithCategory } from "@/types/domain";
 
 export function Expenses() {
@@ -51,7 +52,7 @@ export function Expenses() {
       key: "occurred_at",
       header: "날짜",
       sortable: true,
-      render: (row) => row.occurred_at,
+      render: (row) => <span className="cell-muted">{row.occurred_at}</span>,
     },
     {
       key: "category",
@@ -62,12 +63,13 @@ export function Expenses() {
       key: "amount",
       header: "금액",
       sortable: true,
-      render: (row) => row.amount.toLocaleString() + "원",
+      align: "right",
+      render: (row) => won(Number(row.amount)),
     },
     {
       key: "memo",
       header: "메모",
-      render: (row) => row.memo ?? "-",
+      render: (row) => row.memo || <span className="cell-muted">-</span>,
     },
     {
       key: "recurrence",
@@ -145,7 +147,7 @@ export function Expenses() {
     <div>
       <header className="page-header">
         <h1>지출 목록</h1>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div className="page-header-actions">
           <button
             type="button"
             className="btn-secondary"
@@ -160,6 +162,15 @@ export function Expenses() {
           </button>
         </div>
       </header>
+      {!isLoading && (
+        <p className="page-summary" aria-live="polite">
+          {periodPhrase(filters.from, filters.to)} 지출 <strong>{sortedExpenses.length.toLocaleString("ko-KR")}건</strong>, 모두{" "}
+          <strong>{won(sortedExpenses.reduce((sum, r) => sum + Number(r.amount), 0))}</strong>을 썼어요.
+          {(filters.categoryId || filters.query || filters.minAmount != null || filters.maxAmount != null) && (
+            <span className="page-summary-note">카테고리·메모·금액 조건에 맞는 기록만 더했어요.</span>
+          )}
+        </p>
+      )}
       <Modal
         open={addModalOpen || editingExpense != null}
         onClose={() => {
@@ -220,7 +231,7 @@ export function Expenses() {
           columns={columns}
           data={sortedExpenses}
           getRowKey={(row) => row.id}
-          emptyMessage="조건에 맞는 지출이 없습니다."
+          emptyMessage="조건에 맞는 지출이 없어요. 기간이나 조건을 넓혀 보세요."
           sortKey={sortKey}
           sortDirection={sortDirection}
           onSort={handleSort}

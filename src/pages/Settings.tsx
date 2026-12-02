@@ -33,9 +33,9 @@ export function Settings() {
 
       <AccountSection />
 
-      <section className="settings-section" style={{ marginBottom: "1.5rem" }}>
-        <h2 style={{ fontSize: "1rem", marginBottom: "0.75rem" }}>테마</h2>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+      <section className="settings-section">
+        <h2>테마</h2>
+        <div className="settings-row">
           <label className="checkbox-label">
             <input
               type="radio"
@@ -59,8 +59,8 @@ export function Settings() {
         </div>
       </section>
 
-      <section className="settings-section" style={{ marginBottom: "1.5rem" }}>
-        <h2 style={{ fontSize: "1rem", marginBottom: "0.75rem" }}>알림</h2>
+      <section className="settings-section">
+        <h2>알림</h2>
         <label className="checkbox-label">
           <input
             type="checkbox"
@@ -73,8 +73,8 @@ export function Settings() {
       </section>
 
       <section className="settings-section">
-        <h2 style={{ fontSize: "1rem", marginBottom: "0.75rem" }}>대시보드</h2>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <h2>대시보드</h2>
+        <div className="settings-row">
           <label htmlFor="settings-default-chart-period" className="form-label" style={{ marginBottom: 0 }}>
             기본 집계 단위
           </label>

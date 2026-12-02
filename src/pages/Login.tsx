@@ -192,11 +192,16 @@ export function Login() {
   if (isForgotPassword) {
     return (
       <div className="login-container">
+        <div className="login-brand">
+          <span className="app-nav-brand-icon" aria-hidden>장</span>
+          자산관리
+        </div>
         <div className="login-card">
           <h1>비밀번호 찾기</h1>
+          <p className="login-lede">가입한 이메일로 비밀번호 재설정 링크를 보내 드려요.</p>
           <form onSubmit={handleForgotPassword} aria-describedby={error ? errorId : message ? messageId : undefined}>
             {error && (
-              <div id={errorId} className="error-alert" role="alert" style={{ marginBottom: "1rem" }}>
+              <div id={errorId} className="error-alert" role="alert">
                 {error}
               </div>
             )}
@@ -218,12 +223,12 @@ export function Login() {
                 autoComplete="email"
                 disabled={loading}
               />
-              <p className="form-hint" style={{ marginTop: "0.25rem", fontSize: "0.8125rem", color: "#64748b" }}>
+              <p className="form-hint">
                 재설정 링크는 입력하신 이메일 주소로만 발송됩니다.
               </p>
             </div>
             {captchaEnabled && (
-              <div className="form-field" style={{ marginBottom: "1rem" }}>
+              <div className="form-field">
                 <Turnstile
                   ref={forgotCaptchaRef}
                   siteKey={captchaSiteKey}
@@ -236,7 +241,7 @@ export function Login() {
                 />
               </div>
             )}
-            <button type="submit" className="btn-primary" disabled={loading} style={{ width: "100%", padding: "0.75rem 1rem" }}>
+            <button type="submit" className="btn-primary" disabled={loading}>
               {loading ? "처리 중..." : "재설정 링크 보내기"}
             </button>
           </form>
@@ -259,12 +264,19 @@ export function Login() {
 
   return (
     <div className="login-container">
+      <div className="login-brand">
+        <span className="app-nav-brand-icon" aria-hidden>장</span>
+        자산관리
+      </div>
       <div className="login-card">
         <h1>{isSignUp ? "회원가입" : "로그인"}</h1>
+        <p className="login-lede">
+          {isSignUp ? "이메일로 가입하고 내 통장을 한곳에 모아 보세요." : "오늘의 지출과 자산을 한 장으로 확인하세요."}
+        </p>
 
         <form onSubmit={handleSubmit} aria-describedby={error ? errorId : message ? messageId : undefined}>
           {error && (
-            <div id={errorId} className="error-alert" role="alert" aria-live="assertive" style={{ marginBottom: "1rem" }}>
+            <div id={errorId} className="error-alert" role="alert" aria-live="assertive">
               {error}
             </div>
           )}
@@ -354,7 +366,7 @@ export function Login() {
               </div>
             </>
           )}
-          <button type="submit" className="btn-primary" disabled={loading} style={{ width: "100%", padding: "0.75rem 1rem" }}>
+          <button type="submit" className="btn-primary" disabled={loading}>
             {loading ? "처리 중..." : isSignUp ? "가입" : "로그인"}
           </button>
         </form>

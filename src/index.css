@@ -1,57 +1,17 @@
-/* Design system: COLOUR & TYPOGRAPHY (reference image) */
-/* Breakpoints: mobile 360-767, tablet 768-1023, pc 1024+ */
+/* Design system: 통장(passbook) ledger
+ * - 바탕은 옅은 청자색 종이, 글자는 먹색. 강조는 의미가 있을 때만 쓴다.
+ * - 플러스(수입·이익·상승) = 인주 빨강, 마이너스(지출·손실·초과) = 청 파랑 (국내 금융 관례)
+ * - 오류(--color-danger)는 금액의 증감과 구분해 항상 글자·테두리와 함께 쓴다.
+ * Breakpoints: mobile 360-767, tablet 768-1023, pc 1024+ */
 
 /* Light theme (default) */
 :root {
-  font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-family: "Inter", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  /* Primary */
-  --color-bg: #ffffff;
-  --color-bg-secondary: #f3f3f3;
-  /* Secondary palette */
-  --color-accent-yellow: #ffbc11;
-  --color-accent-blue: #4578f9;
-  --color-accent-green: #43b430;
-  --color-accent-purple: #cb3eff;
-  /* Typography */
-  --color-text: #000000;
-  --color-text-secondary: #7b7b7b;
-  --color-text-inverse: #000000;
-  /* UI */
-  --color-border: #e5e7eb;
-  --color-sidebar-bg: #ffffff;
-  --color-card-bg: #ffffff;
-  --color-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --color-theme-toggle-inactive: #7b7b7b;
-  /* Trend */
-  --color-trend-up: #43b430;
-  --color-trend-down: #dc2626;
-  /* Buttons */
-  --color-btn-primary: #0f172a;
-  --color-btn-primary-text: #ffffff;
-  /* Layout */
-  --bp-mobile: 360px;
-  --bp-tablet: 768px;
-  --bp-desktop: 1024px;
-  --sidebar-width: 240px;
-  --main-padding-mobile: 0.75rem;
-  --main-padding-tablet: 1rem;
-  --main-padding-desktop: 1.5rem;
-  /* Typography scale */
-  --text-48: 48px;
-  --text-36: 36px;
-  --text-20: 20px;
-  --text-16: 16px;
-  --text-14: 14px;
-  --font-semibold: 600;
-  --font-medium: 500;
-  --font-regular: 400;
+  color-scheme: light;
 
-  --color-active: #e6f1ff;
-  --color-active-secondary: #b6d6ff;
-
-  /* Dashboard ledger (통장) tokens — plus = 인주 red, minus = 청 blue (국내 금융 관례) */
+  /* Ledger palette (source of truth) */
   --font-ledger: "Gowun Batang", "Nanum Myeongjo", "AppleMyungjo", serif;
   --ledger-paper: #e9efe6;
   --ledger-rule: #cbd6c9;
@@ -61,25 +21,68 @@
   --ledger-minus: #2b5a9e;
   --ledger-neutral: #3e5a5e;
   --ledger-track: #e3e9e1;
+
+  /* Surfaces */
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f1f4ef;
+  --color-card-bg: #ffffff;
+  --color-sidebar-bg: #f7f9f5;
+  --color-card-shadow: none;
+  --color-border: #dbe3d8;
+  --color-row-hover: #f5f8f3;
+
+  /* Text */
+  --color-text: var(--ledger-ink);
+  --color-text-secondary: var(--ledger-ink-soft);
+  --color-text-inverse: var(--ledger-ink);
+  --color-theme-toggle-inactive: var(--ledger-ink-soft);
+
+  /* Meaning */
+  --color-trend-up: var(--ledger-plus);
+  --color-trend-down: var(--ledger-minus);
+  --color-danger: #a3261d;
+  --color-warning: #8a5a00;
+  --color-focus: var(--ledger-minus);
+
+  /* Legacy accents — kept as aliases so older components follow the ledger palette */
+  --color-accent-blue: var(--ledger-minus);
+  --color-accent-green: var(--ledger-neutral);
+  --color-accent-yellow: #b07a00;
+  --color-accent-purple: var(--ledger-neutral);
+
+  /* Buttons */
+  --color-btn-primary: var(--ledger-ink);
+  --color-btn-primary-text: #f7f9f5;
+
+  /* Navigation */
+  --color-active: var(--ledger-paper);
+  --color-active-secondary: #dfe7db;
+
+  /* Layout */
+  --bp-mobile: 360px;
+  --bp-tablet: 768px;
+  --bp-desktop: 1024px;
+  --sidebar-width: 232px;
+  --main-padding-mobile: 0.75rem;
+  --main-padding-tablet: 1.25rem;
+  --main-padding-desktop: 2rem;
+  --radius: 6px;
+  --radius-sm: 4px;
+
+  /* Typography scale */
+  --text-48: 48px;
+  --text-36: 36px;
+  --text-20: 20px;
+  --text-16: 16px;
+  --text-14: 14px;
+  --font-semibold: 600;
+  --font-medium: 500;
+  --font-regular: 400;
 }
 
-/* Dark theme */
+/* Dark theme — the same ledger, stepped for a dark page */
 [data-theme="dark"] {
-  --color-bg: #11121e;
-  --color-bg-secondary: #13131f;
-  --color-text: #ffffff;
-  --color-text-secondary: #a1a1aa;
-  --color-text-inverse: #11121e;
-  --color-border: #27272a;
-  --color-sidebar-bg: #1d1d29;
-  --color-card-bg: #252535;
-  --color-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --color-theme-toggle-inactive: #71717a;
-  --color-btn-primary: #cb3eff;
-  --color-btn-primary-text: #ffffff;
-
-  --color-active: #ffffff;
-  --color-active-secondary: #e5e7eb;
+  color-scheme: dark;
 
   --ledger-paper: #1a2426;
   --ledger-rule: #2e3d3f;
@@ -89,6 +92,25 @@
   --ledger-minus: #6e98de;
   --ledger-neutral: #8fb3b0;
   --ledger-track: #2a3638;
+
+  --color-bg: #172022;
+  --color-bg-secondary: #111819;
+  --color-card-bg: #182123;
+  --color-sidebar-bg: #141c1e;
+  --color-card-shadow: none;
+  --color-border: #2a3638;
+  --color-row-hover: #1d282a;
+
+  --color-text-inverse: var(--ledger-ink);
+  --color-danger: #f08a7c;
+  --color-warning: #e0b04f;
+  --color-accent-yellow: #e0b04f;
+
+  --color-btn-primary: var(--ledger-ink);
+  --color-btn-primary-text: #111819;
+
+  --color-active: var(--ledger-paper);
+  --color-active-secondary: #22302f;
 }
 
 /* ========== Mobile: smaller typography ========== */
@@ -149,8 +171,9 @@ body {
 }
 
 a {
-  color: var(--color-accent-blue);
+  color: var(--ledger-minus);
   text-decoration: none;
+  text-underline-offset: 3px;
 }
 a:hover {
   text-decoration: underline;
@@ -176,7 +199,7 @@ a:hover {
 .app-nav {
   width: var(--sidebar-width);
   height: 100vh;
-  padding: 1rem 0;
+  padding: 1.25rem 0 1rem;
   border-right: 1px solid var(--color-border);
   background: var(--color-sidebar-bg);
   position: fixed;
@@ -186,28 +209,39 @@ a:hover {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .app-nav-brand {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.625rem;
   padding: 0 1.25rem 1.25rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
   border-bottom: 1px solid var(--color-border);
+  text-decoration: none;
 }
 
+/* 도장(seal) 모양 브랜드 마크 */
 .app-nav-brand-icon {
-  width: 3rem;
-  height: 3rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  background: var(--ledger-plus);
+  color: #fff;
+  font-family: var(--font-ledger);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .app-nav-brand-text {
-  font-size: var(--text-16);
-  font-weight: var(--font-semibold);
+  font-family: var(--font-ledger);
+  font-size: 1.125rem;
+  font-weight: 700;
   color: var(--color-text);
 }
 
@@ -219,15 +253,15 @@ a:hover {
 }
 
 .app-nav-list li {
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 
 .app-nav-list a {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.625rem 0.75rem;
-  border-radius: 8px;
+  padding: 0.5625rem 0.75rem;
+  border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
   font-size: var(--text-14);
   font-weight: var(--font-medium);
@@ -236,25 +270,22 @@ a:hover {
 }
 
 .app-nav-list a:hover {
-  background: var(--color-bg-secondary);
+  background: var(--color-row-hover);
   color: var(--color-text);
 }
 
-.app-nav-list a.active {
-  background: var(--color-active);
-  color: var(--color-text-inverse);
-}
-
+.app-nav-list a.active,
 .app-nav-list a.active:hover {
-  background: var(--color-active-secondary);
-  color: var(--color-text-inverse);
+  background: var(--color-active);
+  color: var(--color-text);
+  font-weight: var(--font-semibold);
 }
 
 .app-nav-list .nav-icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
-  opacity: 0.9;
+  opacity: 0.75;
 }
 
 .app-nav-list a.active .nav-icon {
@@ -272,11 +303,12 @@ a:hover {
   align-items: center;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.625rem 0.75rem;
+  padding: 0.5625rem 0.75rem;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text-secondary);
+  font: inherit;
   font-size: var(--text-14);
   font-weight: var(--font-medium);
   cursor: pointer;
@@ -285,14 +317,14 @@ a:hover {
 }
 
 .app-nav-list li.nav-divider button:hover {
-  background: var(--color-bg-secondary);
+  background: var(--color-row-hover);
   color: var(--color-text);
 }
 
 .app-nav-help {
   margin: 0.75rem 1rem 1rem;
   padding: 1rem;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--color-bg-secondary);
   border: 1px solid var(--color-border);
 }
@@ -308,9 +340,9 @@ a:hover {
 .app-nav-help button {
   display: inline-block;
   padding: 0.375rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--color-active);
-  color: var(--color-text-inverse);
+  color: var(--color-text);
   font-size: 12px;
   font-weight: var(--font-medium);
   border: none;
@@ -335,7 +367,7 @@ a:hover {
   }
   .app-nav.open {
     transform: translateX(0);
-    box-shadow: 4px 0 12px rgba(0, 0, 0, 0.15);
+    box-shadow: 4px 0 16px rgba(17, 24, 25, 0.18);
   }
   .app-nav-backdrop {
     display: none;
@@ -344,7 +376,7 @@ a:hover {
   .app-nav-backdrop.open {
     display: block;
     inset: 0;
-    background: rgba(0, 0, 0, 0.4);
+    background: rgba(17, 24, 25, 0.45);
     z-index: 999;
   }
   .app-main {
@@ -358,30 +390,22 @@ a:hover {
   }
 }
 
-/* Desktop: fixed sidebar */
-
 .app-nav-toggle {
   position: fixed;
-  top: 1.5rem;
-  left: 16rem;
+  top: 0.75rem;
+  left: 0.75rem;
   z-index: 1001;
   width: 40px;
   height: 40px;
   padding: 0;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--color-card-bg);
   color: var(--color-text);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--color-card-shadow);
-}
-
-.app-nav-toggle:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
 }
 
 .app-nav-toggle[aria-expanded="true"] {
@@ -393,14 +417,13 @@ a:hover {
   height: 40px;
   padding: 0;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--color-card-bg);
   color: var(--color-text);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--color-card-shadow);
   margin-left: auto;
 }
 
@@ -409,9 +432,7 @@ a:hover {
     margin-left: var(--sidebar-width);
     padding: var(--main-padding-desktop);
   }
-  .app-nav-toggle {
-    display: none;
-  }
+  .app-nav-toggle,
   .app-nav-close {
     display: none;
   }
@@ -424,8 +445,8 @@ a:hover {
   gap: 0.75rem;
   align-items: center;
   justify-content: flex-end;
-  margin-bottom: 1.25rem;
-  padding: 0.5rem 0;
+  min-height: 40px;
+  margin-bottom: 0.75rem;
 }
 
 .app-header-title {
@@ -438,16 +459,16 @@ a:hover {
 .app-header-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .app-header-actions .theme-toggle {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-card-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
   display: flex;
@@ -458,18 +479,21 @@ a:hover {
 
 .app-header-actions .theme-toggle:hover {
   color: var(--color-text);
-  background: var(--color-bg-secondary);
+  background: var(--color-card-bg);
 }
 
 .app-header-actions .theme-toggle.active {
-  color: var(--color-accent-blue);
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border-color: var(--color-border);
 }
 
 .app-header-actions .trial-badge {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-accent-blue);
-  border-radius: 8px;
-  color: var(--color-accent-blue);
+  padding: 0.4375rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-card-bg);
+  color: var(--color-text);
   font-size: 0.8125rem;
   font-weight: var(--font-semibold);
   text-decoration: none;
@@ -477,7 +501,7 @@ a:hover {
 }
 
 .app-header-actions .trial-badge:hover {
-  background: var(--color-bg-secondary);
+  border-color: var(--color-text-secondary);
 }
 
 /* ========== Page header: title + button row ========== */
@@ -487,19 +511,88 @@ a:hover {
   gap: 0.75rem;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .page-header h1 {
   margin: 0;
-  font-size: clamp(1.125rem, 4vw, 1.5rem);
-  font-weight: var(--font-semibold);
+  font-family: var(--font-ledger);
+  font-size: clamp(1.375rem, 3.2vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* 페이지 첫 줄: 조회 결과를 문장으로 요약 (대시보드 통장 문장의 작은 형제) */
+.page-summary {
+  margin: -0.25rem 0 1.25rem;
+  padding: 0.875rem 1.125rem;
+  background: var(--ledger-paper);
+  border-radius: var(--radius);
+  color: var(--ledger-ink);
+  font-family: var(--font-ledger);
+  font-size: clamp(1rem, 2vw, 1.1875rem);
+  line-height: 1.6;
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-summary strong {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.page-summary .is-plus {
+  color: var(--ledger-plus);
+}
+.page-summary .is-minus {
+  color: var(--ledger-minus);
+}
+
+.page-summary-note {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: var(--ledger-ink-soft);
+}
+
+.page-summary-note,
+.page-summary-note * {
+  font-family: "Inter", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+/* ========== Section heading inside a page ========== */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-family: var(--font-ledger);
+  font-size: 1.25rem;
+  font-weight: 700;
   color: var(--color-text);
 }
 
 /* ========== Table ========== */
 .table-wrap {
   position: relative;
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 .table-wrap-inner {
   position: relative;
@@ -508,85 +601,152 @@ a:hover {
   -webkit-overflow-scrolling: touch;
 }
 
+.table-empty {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+}
+
+.table-loading {
+  padding: 1rem;
+  color: var(--color-text-secondary);
+}
+
 .filter-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  align-items: flex-end;
-  margin-bottom: 1.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
 }
 @media (min-width: 768px) {
   .filter-row {
-    gap: 1rem;
+    gap: 0.75rem 1rem;
   }
 }
 
-/* Table: theme-aware */
 .table-theme {
   width: 100%;
-  min-width: 1280px;
+  min-width: 640px;
   border-collapse: collapse;
-  background: var(--color-card-bg);
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: var(--color-card-shadow);
+  font-variant-numeric: tabular-nums;
 }
 
 .table-theme thead tr {
-  background: var(--color-bg-secondary);
   border-bottom: 1px solid var(--color-border);
 }
 
 .table-theme th {
-  padding: 0.75rem 1rem;
-  text-align: center;
+  padding: 0.625rem 1rem;
+  text-align: left;
   white-space: nowrap;
   font-weight: 600;
-  font-size: 14px;
-  color: var(--color-text);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
 }
 .table-theme th .table-sort-header {
   all: unset;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.25rem;
   cursor: pointer;
   font: inherit;
   color: inherit;
   padding: 0;
-  width: 100%;
-  text-align: center;
 }
 .table-theme th .table-sort-header:hover {
-  text-decoration: underline;
+  color: var(--color-text);
 }
-.table-theme th .table-sort-header:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
+.table-theme th[aria-sort="ascending"],
+.table-theme th[aria-sort="descending"] {
+  color: var(--color-text);
 }
 .table-theme th .table-sort-icon {
-  margin-left: 4px;
+  margin-left: 2px;
+}
+
+.table-theme .align-right {
+  text-align: right;
+}
+.table-theme th.align-right .table-sort-header {
+  justify-content: flex-end;
+}
+.table-theme .align-center {
+  text-align: center;
 }
 
 .table-theme tbody tr {
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text);
 }
+.table-theme tbody tr:last-child {
+  border-bottom: none;
+}
 
 .table-theme tbody tr:hover {
-  background: var(--color-bg-secondary);
+  background: var(--color-row-hover);
 }
 
 .table-theme td {
-  padding: 0.75rem 1rem;
+  padding: 0.6875rem 1rem;
   font-size: 14px;
 }
 
-/* Modal: theme-aware */
+.table-theme td.align-right,
+.table-theme td:last-child {
+  white-space: nowrap;
+}
+
+.table-theme .cell-muted {
+  color: var(--color-text-secondary);
+}
+
+.table-theme .cell-actions {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+/* Inline meter (예산 사용률·저축 진행률) */
+.meter {
+  display: grid;
+  grid-template-columns: minmax(64px, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 140px;
+}
+.meter-track {
+  height: 6px;
+  background: var(--ledger-track);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  background: var(--ledger-neutral);
+  border-radius: 3px;
+}
+.meter.is-warn .meter-fill {
+  background: var(--color-warning);
+}
+.meter.is-over .meter-fill {
+  background: var(--ledger-minus);
+}
+.meter-label {
+  min-width: 3.5em;
+  text-align: right;
+  font-weight: 600;
+}
+.meter.is-over .meter-label {
+  color: var(--ledger-minus);
+}
+
+/* Modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(17, 24, 25, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -595,12 +755,12 @@ a:hover {
 
 .modal-panel {
   background: var(--color-card-bg);
-  border-radius: 12px;
+  border-radius: 8px;
   max-width: 480px;
   width: 90%;
   max-height: 90vh;
   overflow: auto;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 24px 48px -16px rgba(17, 24, 25, 0.35);
   border: 1px solid var(--color-border);
 }
 
@@ -614,8 +774,9 @@ a:hover {
 
 .modal-title {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-family: var(--font-ledger);
+  font-size: 1.25rem;
+  font-weight: 700;
   color: var(--color-text);
 }
 
@@ -627,13 +788,17 @@ a:hover {
   color: var(--color-text-secondary);
   padding: 4px;
   line-height: 1;
+  border-radius: var(--radius-sm);
+}
+.modal-close:hover {
+  color: var(--color-text);
 }
 
 .modal-body {
   padding: 1.25rem;
 }
 
-/* Skeleton: theme-aware */
+/* Skeleton */
 .skeleton-bar {
   background: linear-gradient(
     90deg,
@@ -648,8 +813,7 @@ a:hover {
 .card-skeleton {
   padding: 1.25rem;
   background: var(--color-card-bg);
-  border-radius: 12px;
-  box-shadow: var(--color-card-shadow);
+  border-radius: var(--radius);
   border: 1px solid var(--color-border);
 }
 
@@ -657,129 +821,141 @@ a:hover {
   width: 100%;
   border-collapse: collapse;
   background: var(--color-card-bg);
-  border-radius: 8px;
+  border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--color-border);
 }
 
-.table-skeleton thead tr {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.table-skeleton th {
-  padding: 0.75rem 1rem;
-  text-align: left;
-}
-
+.table-skeleton thead tr,
 .table-skeleton tbody tr {
   border-bottom: 1px solid var(--color-border);
 }
 
+.table-skeleton th,
 .table-skeleton td {
   padding: 0.75rem 1rem;
+  text-align: left;
 }
 
-/* ========== Util: Buttons (theme + a11y focus) ========== */
-.btn-primary {
+/* ========== Buttons ========== */
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
   padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-14);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.btn-primary {
   background: var(--color-btn-primary);
   color: var(--color-btn-primary-text);
-  border: none;
-  border-radius: 6px;
-  font-size: var(--text-14);
-  font-weight: var(--font-medium);
-  cursor: pointer;
-  transition: opacity 0.15s;
+  border: 1px solid var(--color-btn-primary);
 }
 .btn-primary:hover {
-  opacity: 0.9;
+  opacity: 0.88;
 }
-.btn-primary:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
-  padding: 0.5rem 1rem;
-  background: var(--color-bg-secondary);
+  background: var(--color-card-bg);
   color: var(--color-text);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-size: var(--text-14);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  font-weight: var(--font-medium);
 }
 .btn-secondary:hover {
-  background: var(--color-border);
+  border-color: var(--color-text-secondary);
 }
-.btn-secondary:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
+
+.btn-edit,
+.btn-danger {
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  margin-right: 2px;
+  background: transparent;
+  border: 1px solid transparent;
 }
 
 .btn-edit {
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-right: 4px;
-  background: var(--color-bg-secondary);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
 }
 .btn-edit:hover {
-  background: var(--color-border);
-}
-.btn-edit:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
+  border-color: var(--color-border);
+  background: var(--color-card-bg);
 }
 
 .btn-danger {
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-right: 4px;
-  background: var(--color-bg-secondary);
-  color: var(--color-trend-down);
-  border: 1px solid var(--color-trend-down);
+  color: var(--color-danger);
 }
 .btn-danger:hover {
-  opacity: 0.9;
+  border-color: var(--color-danger);
 }
-.btn-danger:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
+
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-edit:focus-visible,
+.btn-danger:focus-visible,
+a:focus-visible,
+.app-nav-toggle:focus-visible,
+.app-nav-close:focus-visible,
+.modal-close:focus-visible,
+.app-header-actions .theme-toggle:focus-visible,
+.app-nav-list a:focus-visible,
+.app-nav-list li.nav-divider button:focus-visible,
+.checkbox-label input[type="checkbox"]:focus-visible,
+.login-card .btn-outline-block:focus-visible,
+.login-card .btn-secondary-block:focus-visible,
+.table-theme th .table-sort-header:focus-visible {
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-/* ========== Util: Inputs (theme + focus + invalid) ========== */
+/* ========== Inputs ========== */
 .input-text,
 .input-number {
   width: 100%;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius);
+  font: inherit;
   font-size: var(--text-14);
   background: var(--color-card-bg);
   color: var(--color-text);
   box-sizing: border-box;
 }
+.input-number {
+  font-variant-numeric: tabular-nums;
+}
 .input-text::placeholder,
 .input-number::placeholder {
   color: var(--color-text-secondary);
 }
+.input-text:hover,
+.input-number:hover {
+  border-color: var(--color-text-secondary);
+}
 .input-text:focus-visible,
 .input-number:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
+  outline: 2px solid var(--color-focus);
   outline-offset: 0;
-  border-color: var(--color-accent-blue);
+  border-color: var(--color-focus);
 }
 .input-text[aria-invalid="true"],
 .input-number[aria-invalid="true"] {
-  border-color: var(--color-trend-down);
+  border-color: var(--color-danger);
 }
 
 select.input-text {
@@ -787,12 +963,12 @@ select.input-text {
   appearance: auto;
 }
 
-/* ========== Util: Form label ========== */
+/* ========== Form ========== */
 .form-label {
   display: block;
-  margin-bottom: 0.25rem;
-  font-size: var(--text-14);
-  font-weight: var(--font-medium);
+  margin-bottom: 0.3125rem;
+  font-size: 13px;
+  font-weight: var(--font-semibold);
   color: var(--color-text);
 }
 
@@ -800,50 +976,79 @@ select.input-text {
   margin-bottom: 1rem;
 }
 
+.form-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
 .form-actions {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.5rem;
   justify-content: flex-end;
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
 }
 
 /* ========== Login page ========== */
 .login-container {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1.25rem;
+  padding: 1.5rem 1rem;
   background: var(--color-bg-secondary);
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-family: var(--font-ledger);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
 }
 .login-card {
   width: 100%;
   max-width: 400px;
   padding: 2rem;
   background: var(--color-card-bg);
-  border-radius: 12px;
-  box-shadow: var(--color-card-shadow);
+  border-radius: 8px;
   border: 1px solid var(--color-border);
 }
 .login-card h1 {
-  margin: 0 0 1.5rem;
-  font-size: 1.5rem;
-  font-weight: 600;
+  margin: 0 0 0.375rem;
+  font-family: var(--font-ledger);
+  font-size: 1.625rem;
+  font-weight: 700;
   color: var(--color-text);
+}
+.login-lede {
+  margin: 0 0 1.5rem;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
 }
 .login-card .form-field {
   margin-bottom: 1rem;
 }
 .login-card .input-text {
-  padding: 0.75rem 1rem;
+  padding: 0.6875rem 0.875rem;
   font-size: 1rem;
+}
+.login-card .btn-primary {
+  width: 100%;
+  padding: 0.6875rem 1rem;
+  font-size: 0.9375rem;
 }
 .message-success {
   margin-bottom: 1rem;
   padding: 0.75rem;
-  background: var(--color-bg-secondary);
-  color: var(--color-trend-up);
-  border: 1px solid var(--color-trend-up);
-  border-radius: 8px;
+  background: var(--ledger-paper);
+  color: var(--color-text);
+  border-radius: var(--radius);
   font-size: var(--text-14);
 }
 .login-card .btn-secondary-block {
@@ -852,40 +1057,38 @@ select.input-text {
   padding: 0.5rem;
   background: none;
   border: none;
+  font: inherit;
   font-size: var(--text-14);
   color: var(--color-text-secondary);
   cursor: pointer;
 }
 .login-card .btn-secondary-block:hover {
+  color: var(--color-text);
   text-decoration: underline;
 }
 .login-card .btn-outline-block {
   width: 100%;
-  padding: 0.5rem;
+  padding: 0.625rem;
   background: none;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
+  font: inherit;
   font-size: var(--text-14);
-  color: var(--color-text-secondary);
+  color: var(--color-text);
   cursor: pointer;
 }
 .login-card .btn-outline-block:hover {
-  background: var(--color-bg-secondary);
-}
-.login-card .btn-outline-block:focus-visible,
-.login-card .btn-secondary-block:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
+  border-color: var(--color-text-secondary);
 }
 .login-helper {
   margin-top: 0.375rem;
   font-size: 0.8125rem;
 }
 .login-helper.success {
-  color: var(--color-trend-up);
+  color: var(--ledger-neutral);
 }
 .login-helper.error {
-  color: var(--color-trend-down);
+  color: var(--color-danger);
 }
 .checkbox-label {
   display: flex;
@@ -898,19 +1101,19 @@ select.input-text {
 .checkbox-label input[type="checkbox"] {
   width: 1rem;
   height: 1rem;
-}
-.checkbox-label input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
+  accent-color: var(--ledger-ink);
 }
 
-/* ========== Util: Error alert (role="alert") ========== */
+/* ========== Error alert (role="alert") ========== */
 .error-alert {
-  padding: 1rem;
-  color: var(--color-trend-down);
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-trend-down);
-  border-radius: 8px;
+  padding: 0.875rem 1rem;
+  color: var(--color-danger);
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius);
+}
+.error-alert p {
+  margin: 0;
 }
 
 .text-trend-up {
@@ -920,10 +1123,10 @@ select.input-text {
   color: var(--color-trend-down);
 }
 .text-warning {
-  color: #f59e0b;
+  color: var(--color-warning);
 }
 
-/* ========== Util: Filter group / filter input ========== */
+/* ========== Filter group / filter input ========== */
 .filter-group {
   display: flex;
   align-items: center;
@@ -933,8 +1136,15 @@ select.input-text {
   min-width: 0;
   max-width: 100%;
 }
+.filter-row .filter-input.input-text {
+  width: auto;
+  min-width: 200px;
+}
+.filter-row .filter-input.input-number {
+  width: 130px;
+}
 
-/* ========== Date range picker (theme) ========== */
+/* ========== Date range picker ========== */
 .date-range-picker {
   display: flex;
   align-items: center;
@@ -944,17 +1154,20 @@ select.input-text {
 .date-range-picker input {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius);
+  font: inherit;
   font-size: var(--text-14);
+  font-variant-numeric: tabular-nums;
   background: var(--color-card-bg);
   color: var(--color-text);
 }
 .date-range-picker input:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
+  outline: 2px solid var(--color-focus);
   outline-offset: 0;
-  border-color: var(--color-accent-blue);
+  border-color: var(--color-focus);
 }
-.date-range-picker .date-range-sep {
+.date-range-picker .date-range-sep,
+.date-range-sep {
   color: var(--color-text-secondary);
 }
 @media (max-width: 767px) {
@@ -967,16 +1180,17 @@ select.input-text {
   }
 }
 
-/* ========== Select (theme + a11y) ========== */
+/* ========== Select ========== */
 .select-trigger {
   width: 100%;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--color-card-bg);
   color: var(--color-text);
   text-align: left;
   cursor: pointer;
+  font: inherit;
   font-size: var(--text-14);
   display: flex;
   align-items: center;
@@ -988,10 +1202,10 @@ select.input-text {
 }
 .select-trigger:disabled {
   cursor: not-allowed;
-  opacity: 0.7;
+  opacity: 0.6;
 }
 .select-trigger:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 .select-trigger .select-placeholder {
@@ -1005,8 +1219,8 @@ select.input-text {
   margin-top: 4px;
   background: var(--color-card-bg);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  box-shadow: var(--color-card-shadow);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 24px -12px rgba(17, 24, 25, 0.25);
   z-index: 50;
   max-height: 240px;
   overflow: auto;
@@ -1018,11 +1232,12 @@ select.input-text {
   border-bottom: 1px solid var(--color-border);
   background: var(--color-card-bg);
   color: var(--color-text);
+  font: inherit;
   font-size: var(--text-14);
 }
 .select-dropdown .select-search:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 0;
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 .select-option {
   width: 100%;
@@ -1031,15 +1246,19 @@ select.input-text {
   background: transparent;
   text-align: left;
   cursor: pointer;
+  font: inherit;
   font-size: var(--text-14);
   color: var(--color-text);
 }
-.select-option:hover,
+.select-option:hover {
+  background: var(--color-row-hover);
+}
 .select-option[aria-selected="true"] {
-  background: var(--color-bg-secondary);
+  background: var(--color-active);
+  font-weight: var(--font-semibold);
 }
 .select-option:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
+  outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
 .select-wrap {
@@ -1048,27 +1267,20 @@ select.input-text {
   min-width: 160px;
 }
 
-/* ========== Table: responsive padding + scroll hint ========== */
+/* ========== Responsive table ========== */
 @media (max-width: 767px) {
   .table-theme th,
   .table-theme td {
     padding: 0.5rem 0.75rem;
   }
 }
-.table-wrap::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 24px;
-  pointer-events: none;
-  background: linear-gradient(to left, var(--color-card-bg), transparent);
-  opacity: 0.6;
-}
 
 /* ========== Filter row: responsive inputs ========== */
 @media (max-width: 767px) {
+  .filter-row .filter-input.input-text {
+    width: 100%;
+    min-width: 0;
+  }
   .filter-row .filter-input,
   .filter-row input.input-number,
   .filter-row input[type="number"] {
@@ -1118,51 +1330,44 @@ select.input-text {
     min-width: 44px;
   }
 }
-.app-header-actions .theme-toggle:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
-}
-.app-nav-list a:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
-}
-.app-nav-list li.nav-divider button:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
-}
-.modal-close:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
-  outline-offset: 2px;
-}
 
 /* ========== Report page ========== */
 .report-page .report-title {
-  font-size: 1.25rem;
-  margin-bottom: 1rem;
+  font-family: var(--font-ledger);
+  font-size: 1.375rem;
+  margin: 0 0 1rem;
 }
 .report-page .report-summary,
 .report-page .report-section {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
 }
 .report-page .report-section h3,
 .report-page .report-summary h3 {
-  font-size: 1rem;
-  margin-bottom: 0.5rem;
+  font-family: var(--font-ledger);
+  font-size: 1.125rem;
+  margin: 0 0 0.625rem;
 }
 .report-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--color-card-bg);
 }
 .report-table th,
 .report-table td {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
+  padding: 0.5625rem 0.875rem;
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
 }
 .report-table th {
-  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
   font-weight: 600;
+  background: var(--color-bg-secondary);
+}
+.report-table td:last-child,
+.report-table th:last-child {
+  text-align: right;
 }
 .no-print {
   /* Shown by default; hidden in @media print */
@@ -1760,4 +1965,204 @@ select.input-text {
   .dashboard-widget-hide-btn {
     transition: none;
   }
+}
+
+/* ========== Stocks: 종목 비중 (현재 막대 + 목표 눈금) ========== */
+.allocation {
+  margin-bottom: 2rem;
+}
+.allocation-head {
+  margin-top: 0;
+}
+.allocation-card {
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.allocation-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+.allocation-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.allocation-swatch-bar {
+  width: 16px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--ledger-neutral);
+}
+.allocation-swatch-tick {
+  width: 2px;
+  height: 14px;
+  background: var(--color-text);
+}
+.allocation-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.allocation-rows li {
+  display: grid;
+  grid-template-columns: minmax(5rem, 10rem) minmax(6rem, 1fr) 15rem;
+  align-items: center;
+  gap: 1rem;
+}
+.allocation-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.allocation-track {
+  position: relative;
+  height: 10px;
+  background: var(--ledger-track);
+  border-radius: 3px;
+}
+.allocation-bar {
+  height: 100%;
+  background: var(--ledger-neutral);
+  border-radius: 3px;
+}
+.allocation-tick {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-text);
+  border-radius: 1px;
+}
+.allocation-figures {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+.allocation-target {
+  margin-left: 0.5rem;
+  color: var(--color-text-secondary);
+}
+.allocation-empty,
+.allocation-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+@media (max-width: 600px) {
+  .allocation-rows li {
+    grid-template-columns: 1fr auto;
+    gap: 0.375rem 0.75rem;
+  }
+  .allocation-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .allocation-figures {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+/* 카테고리 유형 표시: 수입=빨강, 지출=파랑, 자산=중립 (금액 색과 같은 규칙) */
+.type-tag {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.type-tag.type-income {
+  color: var(--ledger-plus);
+}
+.type-tag.type-expense {
+  color: var(--ledger-minus);
+}
+.type-tag.type-asset {
+  color: var(--ledger-neutral);
+}
+
+.report-period {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* 설정: 섹션마다 한 장의 카드 */
+.settings-section {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem 1.375rem;
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  max-width: 720px;
+}
+.settings-section h2 {
+  margin: 0 0 0.875rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-ledger);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.settings-lede {
+  margin: 0 0 0.75rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.settings-row .form-label {
+  margin-bottom: 0;
+}
+
+/* 첫 로딩 · 오류 화면 */
+.app-boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+.error-boundary {
+  max-width: 480px;
+  margin: 2rem auto;
+  padding: 2rem;
+  text-align: center;
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.error-boundary h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-ledger);
+  color: var(--color-danger);
+}
+.error-boundary p {
+  margin: 0 0 1.25rem;
+  color: var(--color-text-secondary);
+  word-break: keep-all;
 }
