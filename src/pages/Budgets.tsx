@@ -6,6 +6,7 @@ import type { Column } from "@/components/ui";
 import type { BudgetWithCategory } from "@/types/domain";
 import { getBudgetAlertEnabled } from "@/lib/settings";
 import { DEFAULT_EXPENSE_FILTERS } from "@/types/filters";
+import { lastYearRange } from "@/lib/dateRanges";
 
 type BudgetRow = BudgetWithCategory & { spent: number; remaining: number; usagePercent: number };
 
@@ -24,8 +25,7 @@ export function Budgets() {
   const expenseFilters = useMemo(
     () => ({
       ...DEFAULT_EXPENSE_FILTERS,
-      from: new Date(new Date().setFullYear(new Date().getFullYear() - 1)).toISOString().slice(0, 10),
-      to: new Date().toISOString().slice(0, 10),
+      ...lastYearRange(),
     }),
     []
   );

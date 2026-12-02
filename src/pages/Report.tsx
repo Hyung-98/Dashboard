@@ -2,14 +2,12 @@ import { useMemo, useState } from "react";
 import { useExpenses, useIncomes } from "@/api/hooks";
 import { DateRangePicker } from "@/components/ui";
 import { DEFAULT_EXPENSE_FILTERS, DEFAULT_INCOME_FILTERS } from "@/types/filters";
+import { lastMonthRange } from "@/lib/dateRanges";
 
 export function Report() {
-  const [from, setFrom] = useState(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - 1);
-    return d.toISOString().slice(0, 10);
-  });
-  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [initialRange] = useState(() => lastMonthRange());
+  const [from, setFrom] = useState(initialRange.from);
+  const [to, setTo] = useState(initialRange.to);
 
   const expenseFilters = useMemo(
     () => ({ ...DEFAULT_EXPENSE_FILTERS, from, to }),

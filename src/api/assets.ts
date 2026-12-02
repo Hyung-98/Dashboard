@@ -1,6 +1,7 @@
 import { supabase, getCurrentUserId } from "@/lib/supabase";
 import { queryKeys } from "./queryKeys";
 import type { AssetWithCategory } from "@/types/domain";
+import { toLocalDateKey } from "@/lib/date";
 import type { Insertable, Updatable } from "@/types/database";
 
 export async function fetchAssets(): Promise<AssetWithCategory[]> {
@@ -18,7 +19,8 @@ export async function createAsset(payload: Omit<Insertable<"assets">, "id" | "up
   if (!userId) throw new Error("로그인이 필요합니다.");
   const row: Insertable<"assets"> = {
     ...payload,
-    updated_at: new Date().toISOString().slice(0, 10),
+    // DATE 컬럼(갱신일) — 현지 날짜로 저장해야 KST 오전에 전날로 찍히지 않는다.
+    updated_at: toLocalDateKey(new Date()),
     user_id: userId,
   };
   const { error } = await supabase.from("assets").insert(row as never);
