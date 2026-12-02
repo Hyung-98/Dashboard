@@ -44,6 +44,13 @@ export function PortfolioAllocationCharts({ holdings, quotes, pricesLoading }: P
       current: v.value != null && total > 0 ? (v.value / total) * 100 : null,
       target: targetByKey.get(v.key) ?? null,
     }));
+    // 종목을 삭제해도 목표 비중은 따로 남는다. 목표 합계가 맞아 보이도록 보유하지 않은 목표도 0%로 보여 준다.
+    const held = new Set(values.map((v) => v.key));
+    for (const t of targets) {
+      const key = `${t.market}:${t.symbol}`;
+      if (held.has(key) || Number(t.target_pct) <= 0) continue;
+      list.push({ key, name: t.symbol, current: 0, target: Number(t.target_pct) });
+    }
     return list.sort((a, b) => (b.current ?? -1) - (a.current ?? -1));
   }, [holdings, quotes, targets]);
 
