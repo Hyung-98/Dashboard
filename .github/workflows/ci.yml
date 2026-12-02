@@ -31,7 +31,8 @@ jobs:
         run: npm run test:run
 
   e2e:
-    runs-on: ubuntu-latest
+    # ubuntu-latest가 26.04로 바뀌면서 Playwright 1.58이 브라우저 의존성을 설치하지 못함 → 지원 OS로 고정
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
