@@ -2293,3 +2293,92 @@ select.input-text {
   font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
+
+/* ========== Settings: 섹션 안의 제목줄(카테고리 등) ========== */
+.settings-section .section-head {
+  margin: 0 0 0.875rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--color-border);
+  align-items: center;
+}
+.settings-section .section-head h2 {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  font-size: 1.0625rem;
+}
+
+/* ========== Mobile (360px까지) ========== */
+@media (max-width: 767px) {
+  /* iOS는 글자가 16px보다 작은 입력칸에 포커스하면 화면을 확대해서 레이아웃이 틀어진다 */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea,
+  .select-wrap .select-trigger,
+  .select-dropdown .select-search {
+    font-size: 16px;
+  }
+
+  /* 표: 날짜·금액·카테고리는 한 줄로 두고 표 전체를 옆으로 넘긴다 (글자 단위로 꺾이지 않게) */
+  .table-theme {
+    min-width: 100%;
+  }
+  .table-theme th,
+  .table-theme td {
+    white-space: nowrap;
+  }
+  .table-theme .cell-wrap {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    min-width: 8.5rem;
+    max-width: 15rem;
+  }
+}
+
+/* iOS Safari 날짜 입력: 기본 모양은 가운데 정렬·내용 크기로 잡혀 칸 너비가 어긋난다 */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"],
+  input[type="month"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    min-height: 44px;
+    line-height: 1.25;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="month"]::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: left;
+  }
+}
+
+@media (max-width: 600px) {
+  /* 요약 칸이 홀수면 마지막 칸을 가로로 꽉 채워 빈 칸이 남지 않게 */
+  .dashboard-summary-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  /* 통장 합계(수입·지출·남은 돈): 세 칸이 좁아 금액이 가장자리에 닿으므로 줄로 쌓는다 */
+  .month-ledger-totals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .month-ledger-totals > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+  }
+  .month-ledger-totals > div + div {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--ledger-rule);
+  }
+  .month-ledger-totals dd {
+    margin: 0;
+  }
+}

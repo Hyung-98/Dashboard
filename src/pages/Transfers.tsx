@@ -34,6 +34,7 @@ export function Transfers() {
     },
     {
       key: "route",
+      wrap: true,
       header: "보낸 곳 → 받은 곳",
       render: (row) => (
         <span>
@@ -50,6 +51,7 @@ export function Transfers() {
     },
     {
       key: "memo",
+      wrap: true,
       header: "메모",
       render: (row) => (
         <span>

@@ -79,6 +79,7 @@ export function Stocks({ embedded = false }: StocksProps = {}) {
     () => [
       {
         key: "name",
+        wrap: true,
         header: "종목",
         sortable: true,
         render: (row) => (
@@ -367,6 +368,7 @@ export function Stocks({ embedded = false }: StocksProps = {}) {
               },
               {
                 key: "memo",
+                wrap: true,
                 header: "메모",
                 render: (row) => row.memo || <span className="cell-muted">-</span>,
               },

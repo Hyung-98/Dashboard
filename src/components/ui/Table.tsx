@@ -7,6 +7,13 @@ export interface Column<T> {
   sortable?: boolean;
   /** 금액·수량 등 숫자 열은 "right" */
   align?: "left" | "right" | "center";
+  /** 긴 글(이름·메모 등): 좁은 화면에서도 단어 단위로 줄바꿈한다. 나머지 열은 한 줄로 유지한다 */
+  wrap?: boolean;
+}
+
+function cellClass<T>(col: Column<T>): string | undefined {
+  const names = [col.align && col.align !== "left" ? `align-${col.align}` : "", col.wrap ? "cell-wrap" : ""].filter(Boolean);
+  return names.length ? names.join(" ") : undefined;
 }
 
 interface TableProps<T> {
@@ -66,7 +73,7 @@ export function Table<T>({
                     key={col.key}
                     scope="col"
                     aria-sort={ariaSort}
-                    className={col.align && col.align !== "left" ? `align-${col.align}` : undefined}
+                    className={cellClass(col)}
                   >
                     {col.sortable && onSort ? (
                       <button
@@ -106,7 +113,7 @@ export function Table<T>({
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={col.align && col.align !== "left" ? `align-${col.align}` : undefined}
+                    className={cellClass(col)}
                   >
                     {col.render ? col.render(row) : String((row as Record<string, unknown>)[col.key] ?? "")}
                   </td>

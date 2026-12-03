@@ -26,6 +26,7 @@ export function Categories({ embedded = false }: CategoriesProps = {}) {
   const columns: Column<Category>[] = [
     {
       key: "name",
+      wrap: true,
       header: "이름",
       render: (row) => row.name,
     },

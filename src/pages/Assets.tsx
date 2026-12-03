@@ -97,6 +97,7 @@ export function Assets() {
   const columns: Column<AssetWithCategory>[] = [
     {
       key: "name",
+      wrap: true,
       header: "자산명",
       render: (row) => {
         const kind = assetKindOf(row);

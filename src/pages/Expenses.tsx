@@ -73,6 +73,7 @@ export function Expenses() {
     },
     {
       key: "memo",
+      wrap: true,
       header: "메모",
       render: (row) => row.memo || <span className="cell-muted">-</span>,
     },
