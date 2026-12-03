@@ -5,7 +5,7 @@ export const BROKER_LABEL: Record<BrokerId, string> = { nh: "나무", toss: "토
 const ERROR_MESSAGE: Record<string, string> = {
   not_configured: "키가 등록되지 않았어요. Supabase의 Edge Function 비밀값을 확인해 주세요.",
   auth_failed: "증권사 인증에 실패했어요. 앱키·시크릿이 맞는지, 만료되지 않았는지 확인해 주세요.",
-  ip_not_allowed: "증권사가 허용하지 않은 IP에서 호출했어요. 토스증권 WTS 설정 > Open API > 허용 IP 관리를 확인해 주세요.",
+  ip_not_allowed: "증권사가 허용하지 않은 IP에서 호출했어요. 고정 IP 프록시(TOSS_PROXY_URL)를 등록하고, 그 프록시의 IP를 토스증권 WTS 설정 > Open API > 허용 IP 관리에 넣어 주세요.",
   rate_limited: "증권사 호출 한도에 걸렸어요. 잠시 뒤에 다시 시도해 주세요.",
   cooldown: "방금 가져왔어요. 1분 뒤에 다시 시도해 주세요.",
   incomplete: "증권사 응답이 완전하지 않아 반영하지 않았어요. 기존 값은 그대로예요.",

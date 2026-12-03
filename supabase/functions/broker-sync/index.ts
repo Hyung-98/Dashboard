@@ -11,6 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { fetchNhSync } from "./nh.ts";
 import { fetchTossSync } from "./toss.ts";
+import { parseProxyUrl } from "./proxy.ts";
 import { SyncError, type SyncErrorCode, type SyncResult } from "./types.ts";
 
 type Broker = "nh" | "toss";
@@ -58,6 +59,23 @@ function tossKeys(): { clientId: string; clientSecret: string } | null {
   const clientId = Deno.env.get("TOSS_CLIENT_ID") ?? "";
   const clientSecret = Deno.env.get("TOSS_CLIENT_SECRET") ?? "";
   return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
+/**
+ * 토스 호출에 쓸 fetch. TOSS_PROXY_URL(고정 IP 프록시, 예: Fixie)이 있으면 그 프록시를 거친다.
+ * 토스는 허용 IP에서 온 호출만 받는데 Edge Function은 고정 IP가 없기 때문이다. 나무는 IP 제한이 없어 바로 부른다.
+ * 프록시 주소에는 비밀번호가 있으므로 로그에 남기지 않는다.
+ */
+function tossFetch(): typeof fetch {
+  const proxy = parseProxyUrl(Deno.env.get("TOSS_PROXY_URL"));
+  if (!proxy) return fetch;
+  if (typeof Deno.createHttpClient !== "function") {
+    // 런타임이 프록시 클라이언트를 지원하지 않으면 바로 부르지 않고 실패로 알린다 (어차피 IP 차단된다)
+    console.error("broker-sync toss proxy unsupported");
+    throw new SyncError("upstream_error");
+  }
+  const client = Deno.createHttpClient({ proxy });
+  return (input, init) => fetch(input, { ...(init ?? {}), client });
 }
 
 /** 키를 바꾸면 캐시된 토큰을 쓰지 않도록, 앱키(토스는 클라이언트 id)의 해시만 캐시 키로 쓴다 (원문은 저장하지 않음) */
@@ -110,7 +128,7 @@ async function fetchBroker(db: Db, broker: Broker): Promise<SyncResult> {
   }
   const keys = tossKeys();
   if (!keys) throw new SyncError("not_configured");
-  return fetchTossSync({ fetch, ...keys, ...tokenCache(db, "toss", await keyHash(keys.clientId)) });
+  return fetchTossSync({ fetch: tossFetch(), ...keys, ...tokenCache(db, "toss", await keyHash(keys.clientId)) });
 }
 
 async function syncBroker(db: Db, userId: string, broker: Broker) {
@@ -151,7 +169,7 @@ Deno.serve(async (req) => {
       enabled: true,
       brokers: {
         nh: { configured: nhKeys() !== null },
-        toss: { configured: tossKeys() !== null },
+        toss: { configured: tossKeys() !== null, proxy: parseProxyUrl(Deno.env.get("TOSS_PROXY_URL")) !== null },
       },
       lastRuns: await lastRuns(db, userId),
     });

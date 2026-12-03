@@ -53,6 +53,7 @@ Supabase Edge Function 비밀값(대시보드 → Edge Functions → Secrets)으
 | `BROKER_OWNER_USER_ID` | 연동을 쓸 수 있는 사용자 id (내 계정) |
 | `NH_PLUG_APP_KEY`, `NH_PLUG_APP_SECRET` | 나무 PLUG 앱키·시크릿 |
 | `TOSS_CLIENT_ID`, `TOSS_CLIENT_SECRET` | 토스증권 Open API 클라이언트 |
+| `TOSS_PROXY_URL` | 고정 IP 프록시 주소(Fixie 등). 토스 허용 IP 등록용. 비밀번호가 들어 있다 |
 
 - 비밀값이 없는 증권사는 "연동 안 됨"으로 처리한다. 하나만 등록해도 동작한다.
 - 증권사에서 조회 전용 권한이나 허용 IP를 정할 수 있으면 함께 건다. 가능한지는 구현 전에 공식 문서로 확인한다.
