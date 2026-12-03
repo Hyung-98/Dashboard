@@ -99,8 +99,12 @@ NH 공식 저장소 `PLUG-OpenAPI/nhplug-sdk`, `PLUG-OpenAPI/nhplug-mcp`의 `spe
 - **허용 IP와 Edge Function**
   - 토스는 허용 IP 등록이 필수다.
   - 토스 FAQ도 서버리스처럼 매번 공인 IP가 바뀌는 환경에서는 차단된다고 적고 있다.
-  - Supabase Edge Function의 송신 IP는 고정돼 있다고 보장되지 않는다(확인 필요). 그래서 실제로 눌렀을 때 `ip_not_allowed`가 날 수 있다.
-  - 그러면 고정 IP를 가진 중계 서버를 두거나 고정 송신 IP 옵션을 확인해야 한다. 이번 범위에서는 오류 문구로 드러내기만 한다.
+  - Supabase Edge Function은 고정 송신 IP가 없다(Supabase 문서). 실제로 첫 동기화가 `ip_not_allowed`로 실패했다.
+  - **해결: 고정 IP 프록시(Fixie) 경유**
+    - 비밀값 `TOSS_PROXY_URL`(예: `http://아이디:비밀번호@xxx.usefixie.com:80`)이 있으면 토스 호출만 `Deno.createHttpClient({ proxy })`로 그 프록시를 거친다. 나무는 IP 제한이 없어 바로 부른다.
+    - 토스 허용 IP에는 Fixie 대시보드에 나오는 고정 IP 2개를 등록한다.
+    - HTTPS는 CONNECT 터널로 끝까지 암호화되므로 프록시 업체는 키·토큰·잔고를 볼 수 없다. 프록시 주소(비밀번호 포함)는 비밀값에만 두고 로그에 남기지 않는다.
+    - 런타임이 `Deno.createHttpClient`를 지원하지 않으면 바로 부르지 않고 `upstream_error`로 실패한다.
 - **예수금 = 매수 가능 금액**
   - 토스는 예수금을 따로 주지 않는다. 그래서 현금 기반 매수 가능 금액을 쓴다.
   - 미체결 매수 주문에 묶인 돈은 빠지므로 앱의 예수금과 다를 수 있다.
