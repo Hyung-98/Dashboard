@@ -26,6 +26,7 @@ export function SavingsGoals() {
   const columns: Column<SavingsGoal>[] = [
     {
       key: "name",
+      wrap: true,
       header: "목표 이름",
       render: (row) => {
         const { linked } = progressOf(row);
