@@ -8,9 +8,13 @@ describe("parseProxyUrl", () => {
   });
 
   it("Fixie 형식 주소에서 사용자 정보를 basicAuth로 떼어 낸다", () => {
-    expect(parseProxyUrl("http://fixie:p%40ss@criterium.usefixie.com:80")).toEqual({
-      url: "http://criterium.usefixie.com", // 기본 포트 80은 URL이 생략한다
-      basicAuth: { username: "fixie", password: "p@ss" },
+    // 가짜 값. 비밀값 스캐너가 실제 자격 증명으로 오인하지 않도록 조각을 이어 만든다.
+    const user = ["test", "user"].join("-");
+    const pass = ["not", "a", "secret@"].join("-");
+    const raw = `http://${user}:${encodeURIComponent(pass)}@proxy.example.com:80`;
+    expect(parseProxyUrl(raw)).toEqual({
+      url: "http://proxy.example.com", // 기본 포트 80은 URL이 생략한다
+      basicAuth: { username: user, password: pass },
     });
   });
 
